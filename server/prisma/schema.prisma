@@ -13,6 +13,11 @@ enum Role {
   MANAGER
 }
 
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  PASSWORD_RESET
+}
+
 enum OrderStatus {
   PENDING
   PREPARING
@@ -27,9 +32,24 @@ model User {
   passwordHash     String
   name             String
   role             Role              @default(STUDENT)
+  isActive         Boolean           @default(true)
+  tokenVersion     Int               @default(0)
+  passwordResetRequestedAt DateTime?
+  emailVerifiedAt  DateTime?         @default(now())
   createdAt        DateTime          @default(now())
   orders           Order[]
   pushSubscriptions PushSubscription[]
+  emailVerificationToken EmailVerificationToken?
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  tokenHash String   @unique
+  purpose   EmailTokenPurpose @default(VERIFY_EMAIL)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Dish {
@@ -39,6 +59,7 @@ model Dish {
   category    String
   price       Int
   published   Boolean     @default(true)
+  available   Boolean     @default(true)
   createdAt   DateTime    @default(now())
   orderItems  OrderItem[]
 }
@@ -49,6 +70,7 @@ model Order {
   studentId   String
   student     User        @relation(fields: [studentId], references: [id])
   studentName String
+  idempotencyKey String? @unique
   status      OrderStatus @default(PENDING)
   total       Int
   createdAt   DateTime    @default(now())
