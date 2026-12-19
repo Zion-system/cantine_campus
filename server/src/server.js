@@ -8,18 +8,31 @@ import jwt from 'jsonwebtoken';
 import webpush from 'web-push';
 import { PrismaClient } from '@prisma/client';
 import cron from 'node-cron';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const app = express();
-const db = new PrismaClient();
+const isVercel = Boolean(process.env.VERCEL);
+const db = globalThis.__cantinePrisma ?? new PrismaClient();
+if (!globalThis.__cantinePrisma) globalThis.__cantinePrisma = db;
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) console.warn('WARNING: configure un secret JWT_SECRET d’au moins 32 caractères.');
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.org', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 }
 app.disable('x-powered-by');
+if (isVercel || process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 app.use(helmet({ referrerPolicy: { policy: 'no-referrer' } }));
-app.use(cors({ origin: (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map(x => x.trim()), credentials: true }));
+const allowedOrigins = (process.env.CORS_ORIGIN || process.env.APP_PUBLIC_URL || 'http://localhost:5173')
+  .split(',')
+  .map(x => x.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ''))) return callback(null, true);
+    return callback(null, false);
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 const fail = (res, status, error) => res.status(status).json({ error });
@@ -158,7 +171,8 @@ app.post('/api/auth/reset-password', passwordResetLimiter, async (req, res) => {
       await tx.user.update({ where: { id: entry.userId }, data: { passwordHash, tokenVersion: { increment: 1 } } });
     });
   } catch (e) { if (e.message === 'RESET_TOKEN_CONSUMED') return fail(res, 400, 'Ce lien de réinitialisation est invalide, expiré ou déjà utilisé. Demande un nouveau lien.'); throw e; }
-  sendPasswordChangedNotice(entry.user.email, entry.user.name).catch(() => {});
+  if (isVercel) await sendPasswordChangedNotice(entry.user.email, entry.user.name).catch(() => {});
+  else sendPasswordChangedNotice(entry.user.email, entry.user.name).catch(() => {});
   res.json({ message: 'Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.' });
 });
 app.post('/api/auth/verify-email', authLimiter, async (req, res) => {
@@ -201,6 +215,7 @@ app.patch('/api/staff/dishes/:id/availability', auth, roles('STAFF','MANAGER'), 
   catch { fail(res, 404, 'Plat introuvable.'); }
 });
 app.get('/api/orders', auth, async (req, res) => {
+  await expireReadyOrders().catch(e => console.error('Expiration des commandes impossible:', e.message));
   const where = req.auth.role === 'STUDENT' ? { studentId: req.auth.sub } : req.auth.role === 'STAFF' ? { status: { in: ['PENDING','PREPARING','READY'] } } : {};
   const take = req.auth.role === 'STUDENT' ? 100 : req.auth.role === 'STAFF' ? 300 : 500;
   res.json(await db.order.findMany({ where, take, include: { items: { include: { dish: true } }, student: { select: { name: true } } }, orderBy: { createdAt: 'desc' } }));
@@ -259,12 +274,20 @@ app.patch('/api/orders/:id/status', auth, roles('STAFF', 'MANAGER'), async (req,
       const o = await tx.order.findUnique({ where: { id: req.params.id } });
       if (!o || !transitions[o.status]?.includes(status)) throw new Error('TRANSITION_INVALID');
       const now = new Date();
+      if (o.status === 'READY' && o.expiresAt && o.expiresAt <= now) {
+        await tx.order.updateMany({ where: { id: o.id, status: 'READY', expiresAt: { lte: now } }, data: { status: 'CANCELLED', expiresAt: null } });
+        return { expired: true };
+      }
       const changed = await tx.order.updateMany({ where: { id: o.id, status: o.status }, data: { status, ...(status === 'READY' ? { readyAt: now, expiresAt: new Date(now.getTime() + 30 * 60_000) } : {}), ...(status === 'PAID' ? { paidAt: now, expiresAt: null } : {}) } });
       if (!changed.count) throw new Error('TRANSITION_INVALID');
       if (status === 'PAID') await tx.sale.create({ data: { orderId: o.id, amount: o.total, cashierId: req.auth.sub } });
       return tx.order.findUnique({ where: { id: o.id }, include: { items: { include: { dish: true } } } });
     });
-    if (status === 'READY' && process.env.VAPID_PUBLIC_KEY) sendPush(req.params.id).catch(err => console.error('Push error:', err.message));
+    if (updated?.expired) return fail(res, 409, 'Cette commande a expiré et a été annulée.');
+    if (status === 'READY' && process.env.VAPID_PUBLIC_KEY) {
+      if (isVercel) await sendPush(req.params.id).catch(err => console.error('Push error:', err.message));
+      else sendPush(req.params.id).catch(err => console.error('Push error:', err.message));
+    }
     res.json(updated);
   } catch (e) { if (e.message === 'TRANSITION_INVALID') return fail(res, 409, 'Cette transition de statut est impossible.'); if (e.code === 'P2002') return fail(res, 409, 'Paiement déjà enregistré.'); throw e; }
 });
@@ -275,6 +298,7 @@ function brazzavilleDayRange(now = new Date()) {
   return { gte: start, lt: new Date(start.getTime() + 24 * 60 * 60_000) };
 }
 app.get('/api/manager/summary', auth, roles('MANAGER'), async (_req, res) => {
+  await expireReadyOrders().catch(e => console.error('Expiration des commandes impossible:', e.message));
   const today = brazzavilleDayRange();
   const [sales, grouped, topItems, recentOrders] = await Promise.all([
     db.sale.aggregate({ _sum: { amount: true }, _count: { _all: true }, where: { paidAt: today } }),
@@ -326,8 +350,46 @@ async function sendPush(orderId) {
   const payload = JSON.stringify({ title: 'Votre commande est prête', body: `La commande #${o.number} est prête. Vous avez 30 minutes pour la retirer.`, url: '/?view=orders' });
   await Promise.all(o.student.pushSubscriptions.map(async sub => { try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload); } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await db.pushSubscription.delete({ where: { endpoint: sub.endpoint } }); else console.error(e.message); } }));
 }
-// Tâche récurrente idempotente : seule la base décide de l’expiration.
-cron.schedule('* * * * *', async () => { try { await db.order.updateMany({ where: { status: 'READY', expiresAt: { lte: new Date() } }, data: { status: 'CANCELLED', expiresAt: null } }); } catch (e) { console.error('Expiration des commandes impossible:', e.message); } });
+// Tâche idempotente : seule la base décide de l’expiration.
+// En serverless (Vercel), elle est exécutée de façon paresseuse (avec throttle)
+// sur les routes de commandes/résumé, et peut aussi être appelée via /api/cron/expire-orders.
+let lastExpireRunAt = 0;
+async function expireReadyOrders(force = false) {
+  const now = Date.now();
+  if (!force && now - lastExpireRunAt < 30_000) return { skipped: true, count: 0 };
+  lastExpireRunAt = now;
+  const result = await db.order.updateMany({
+    where: { status: 'READY', expiresAt: { lte: new Date(now) } },
+    data: { status: 'CANCELLED', expiresAt: null }
+  });
+  return { skipped: false, count: result.count };
+}
+function isValidCronSecret(req) {
+  const expected = process.env.CRON_SECRET;
+  const match = req.headers.authorization?.match(/^Bearer\s+(.+)$/i);
+  const provided = match?.[1];
+  if (!expected || !provided) return false;
+  const a = createHash('sha256').update(provided).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+async function handleExpireOrdersCron(req, res, next) {
+  if (!process.env.CRON_SECRET) return fail(res, 503, 'CRON_SECRET non configuré.');
+  if (!isValidCronSecret(req)) return fail(res, 401, 'Accès non autorisé.');
+  try {
+    const result = await expireReadyOrders(true);
+    res.json({ ok: true, expired: result.count });
+  } catch (err) {
+    next(err);
+  }
+}
+app.get('/api/cron/expire-orders', handleExpireOrdersCron);
+app.post('/api/cron/expire-orders', handleExpireOrdersCron);
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Erreur interne.' }); });
-const port = Number(process.env.PORT || 4000);app.listen(port, '0.0.0.0', () => console.log(`API Cantine Campus sur le port ${port}`));
-process.on('SIGTERM', async () => { await db.$disconnect(); process.exit(0); });
+if (!isVercel) {
+  cron.schedule('* * * * *', async () => { try { await expireReadyOrders(true); } catch (e) { console.error('Expiration des commandes impossible:', e.message); } });
+  const port = Number(process.env.PORT || 4000);
+  app.listen(port, '0.0.0.0', () => console.log(`API Cantine Campus sur le port ${port}`));
+  process.on('SIGTERM', async () => { await db.$disconnect(); process.exit(0); });
+}
+export default app;
