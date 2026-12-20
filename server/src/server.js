@@ -17,6 +17,16 @@ import {
   verifyUploadedDishImage
 } from './dish-image-storage.js';
 import { isValidDishImagePath } from './dish-image-validation.js';
+import {
+  aggregateSalesItems,
+  compareSalesTotals,
+  salesPeriodRange
+} from './sales-history.js';
+import {
+  isDefaultDishCategory,
+  listDishCategories,
+  normalizeDishCategoryName
+} from './dish-categories.js';
 
 const app = express();
 const isVercel = Boolean(process.env.VERCEL);
@@ -230,6 +240,50 @@ app.get('/api/manager/dishes', auth, roles('MANAGER'), async (_req, res) => {
     if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de charger les plats.');
   }
 });
+app.get('/api/manager/categories', auth, roles('MANAGER'), async (_req, res) => {
+  try {
+    const [savedCategories, existingDishes] = await Promise.all([
+      db.dishCategory.findMany({ select: { name: true }, orderBy: { name: 'asc' } }),
+      db.dish.findMany({ select: { category: true }, distinct: ['category'] })
+    ]);
+    res.json(listDishCategories(savedCategories, existingDishes));
+  } catch (error) {
+    console.error('Impossible de charger les catégories:', error);
+    fail(res, 500, 'Impossible de charger les catégories.');
+  }
+});
+app.post('/api/manager/categories', auth, roles('MANAGER'), async (req, res) => {
+  const rawName = req.body?.name;
+  if (!validText(rawName, 40)) return fail(res, 400, 'Nom de catégorie invalide.');
+  const name = rawName.trim();
+  if (isDefaultDishCategory(name)) {
+    return fail(res, 409, 'Cette catégorie existe déjà.');
+  }
+  const normalizedName = normalizeDishCategoryName(name);
+  try {
+    const [savedCategory, existingDish] = await Promise.all([
+      db.dishCategory.findUnique({
+        where: { normalizedName },
+        select: { id: true }
+      }),
+      db.dish.findFirst({
+        where: { category: { equals: name, mode: 'insensitive' } },
+        select: { id: true }
+      })
+    ]);
+    if (savedCategory || existingDish) {
+      return fail(res, 409, 'Cette catégorie existe déjà.');
+    }
+    const category = await db.dishCategory.create({
+      data: { name, normalizedName }
+    });
+    res.status(201).json({ name: category.name });
+  } catch (error) {
+    if (error?.code === 'P2002') return fail(res, 409, 'Cette catégorie existe déjà.');
+    console.error('Impossible de créer la catégorie:', error);
+    fail(res, 500, 'Impossible de créer la catégorie.');
+  }
+});
 app.get('/api/staff/dishes', auth, roles('STAFF','MANAGER'), async (_req, res) => {
   try {
     const dishes = await db.dish.findMany({ where: { published: true }, orderBy: { name: 'asc' } });
@@ -362,7 +416,7 @@ app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
       if (!student?.isActive || !student.emailVerifiedAt) throw new Error('ACCOUNT_INACTIVE');
       if (dishes.length !== normalized.size) throw new Error('DISH_UNAVAILABLE');
       const total = dishes.reduce((sum, d) => sum + d.price * normalized.get(d.id), 0);
-      return tx.order.create({ data: { studentId: req.auth.sub, studentName: student.name, idempotencyKey, total, items: { create: dishes.map(d => ({ dishId: d.id, quantity: normalized.get(d.id), unitPrice: d.price })) } }, include: { items: { include: { dish: true } }, student: { select: { name: true } } } });
+      return tx.order.create({ data: { studentId: req.auth.sub, studentName: student.name, idempotencyKey, total, items: { create: dishes.map(d => ({ dishId: d.id, quantity: normalized.get(d.id), unitPrice: d.price, dishNameAtSale: d.name, categoryAtSale: d.category })) } }, include: { items: { include: { dish: true } }, student: { select: { name: true } } } });
     });
     res.status(201).json(result);
   } catch (e) {
@@ -434,6 +488,126 @@ app.get('/api/manager/summary', auth, roles('MANAGER'), async (_req, res) => {
   const dishNames = new Map(dishes.map(d => [d.id, d.name]));
   const topProducts = topItems.map(x => ({ dishId: x.dishId, name: dishNames.get(x.dishId) || 'Plat retiré', quantity: x._sum.quantity || 0, revenue: (x._sum.quantity || 0) * (x._sum.unitPrice || 0) })).sort((a,b) => b.quantity-a.quantity).slice(0,10);
   res.json({ dayStart: today.gte, todaySales: sales._sum.amount || 0, paidOrders: sales._count._all, cancelledOrders: grouped.find(x => x.status === 'CANCELLED')?._count._all || 0, statuses: grouped, topProducts, recentOrders });
+});
+app.get('/api/manager/sales-history', auth, roles('MANAGER'), async (req, res) => {
+  let period;
+  let comparisonPeriod;
+  try {
+    period = salesPeriodRange(
+      req.query.period || 'today',
+      req.query.from,
+      req.query.to
+    );
+    comparisonPeriod = salesPeriodRange(
+      req.query.comparePeriod || 'yesterday',
+      req.query.compareFrom,
+      req.query.compareTo
+    );
+  } catch {
+    return fail(res, 400, 'Période de ventes invalide.');
+  }
+
+  const pageSize = 50;
+  const requestedPage = Number.parseInt(req.query.page, 10);
+  const requestedPageNumber = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? requestedPage
+    : 1;
+  const paidSalesWhere = range => ({
+    paidAt: { gte: range.gte, lt: range.lt },
+    order: { is: { status: 'PAID' } }
+  });
+  const paidItemsWhere = range => ({
+    order: {
+      is: {
+        status: 'PAID',
+        sale: { is: { paidAt: { gte: range.gte, lt: range.lt } } }
+      }
+    }
+  });
+  const allPaidSalesWhere = { order: { is: { status: 'PAID' } } };
+
+  try {
+    const [
+      periodSales,
+      comparisonSales,
+      periodItems,
+      historyCount
+    ] = await Promise.all([
+      db.sale.aggregate({
+        _sum: { amount: true },
+        _count: { _all: true },
+        where: paidSalesWhere(period)
+      }),
+      db.sale.aggregate({
+        _sum: { amount: true },
+        _count: { _all: true },
+        where: paidSalesWhere(comparisonPeriod)
+      }),
+      db.orderItem.findMany({
+        where: paidItemsWhere(period),
+        select: {
+          dishId: true,
+          quantity: true,
+          unitPrice: true,
+          dishNameAtSale: true,
+          categoryAtSale: true,
+          dish: { select: { name: true, category: true } }
+        }
+      }),
+      db.sale.count({ where: allPaidSalesWhere })
+    ]);
+    const page = Math.min(
+      requestedPageNumber,
+      Math.max(1, Math.ceil(historyCount / pageSize))
+    );
+    const historyPage = await db.sale.findMany({
+      where: allPaidSalesWhere,
+      include: {
+        order: {
+          include: {
+            items: { include: { dish: true } },
+            student: { select: { name: true } }
+          }
+        }
+      },
+      orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * pageSize,
+      take: pageSize
+    });
+    const comparisonTotals = compareSalesTotals(
+      periodSales._sum.amount || 0,
+      comparisonSales._sum.amount || 0
+    );
+    const breakdown = aggregateSalesItems(periodItems);
+    res.json({
+      summary: {
+        from: period.from,
+        to: period.to,
+        total: comparisonTotals.total,
+        orderCount: periodSales._count._all
+      },
+      comparison: {
+        from: comparisonPeriod.from,
+        to: comparisonPeriod.to,
+        total: comparisonTotals.comparisonTotal,
+        orderCount: comparisonSales._count._all,
+        difference: comparisonTotals.difference,
+        percentage: comparisonTotals.percentage
+      },
+      products: breakdown.products,
+      categories: breakdown.categories,
+      orders: historyPage.map(sale => sale.order),
+      pagination: {
+        page,
+        pageSize,
+        total: historyCount,
+        pageCount: Math.ceil(historyCount / pageSize)
+      }
+    });
+  } catch (error) {
+    console.error('Impossible de charger l’historique des ventes:', error);
+    fail(res, 500, 'Impossible de charger l’historique des ventes.');
+  }
 });
 app.get('/api/manager/users', auth, roles('MANAGER'), async (_req, res) => {
   const users = await db.user.findMany({ where: { role: { in: ['STAFF','MANAGER'] } }, select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true }, orderBy: [{ role: 'asc' }, { name: 'asc' }] });

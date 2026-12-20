@@ -5,10 +5,15 @@ import {
   DEFAULT_DISH_CATEGORIES,
   DISH_IMAGE_TYPES,
   formatClockTime,
+  formatDateTime,
   MAX_DISH_IMAGE_BYTES,
   money,
   STATUS_LABEL
 } from '../lib/format.js';
+import {
+  brazzavilleDateKey,
+  salesHistoryQuery
+} from '../lib/sales-history.js';
 import {
   AlertBanner,
   DishImage,
@@ -19,8 +24,20 @@ import {
 } from './UiPrimitives.jsx';
 
 const ORDER_STATUS_CODES = ['PENDING', 'PREPARING', 'READY', 'PAID', 'CANCELLED'];
+const SALES_PERIOD_OPTIONS = [
+  { value: 'today', label: 'Aujourd’hui' },
+  { value: 'yesterday', label: 'Hier' },
+  { value: 'week', label: 'Cette semaine' },
+  { value: 'month', label: 'Ce mois-ci' },
+  { value: 'custom', label: 'Période personnalisée' }
+];
 
-function OrderDetailsResponsive({ orders, products = [] }) {
+function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
+  const orderTime = order =>
+    showPaidAt
+      ? formatDateTime(order.paidAt || order.createdAt)
+      : formatClockTime(order.createdAt);
+
   if (!orders.length) {
     return (
       <div className="p-lg text-center font-body text-body-md text-on-surface-variant">
@@ -63,7 +80,7 @@ function OrderDetailsResponsive({ orders, products = [] }) {
                     #{displayId}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant block">
-                    {studentName} · {formatClockTime(o.createdAt)}
+                    {studentName} · {orderTime(o)}
                   </span>
                 </div>
                 <StatusBadge status={STATUS_LABEL[o.status] || o.status} />
@@ -84,7 +101,9 @@ function OrderDetailsResponsive({ orders, products = [] }) {
         <table className="w-full text-left border-collapse">
           <thead className="bg-surface-container-low border-b border-outline-variant font-body text-label-sm text-on-surface-variant">
             <tr>
-              <th className="p-md">Heure</th>
+              <th className="p-md">
+                {showPaidAt ? 'Date d’encaissement' : 'Heure'}
+              </th>
               <th className="p-md">N° commande</th>
               <th className="p-md">Étudiant</th>
               <th className="p-md">Détail des plats</th>
@@ -115,7 +134,7 @@ function OrderDetailsResponsive({ orders, products = [] }) {
               return (
                 <tr key={o.id} className="hover:bg-surface-container-low/50">
                   <td className="p-md font-mono text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">
-                    {formatClockTime(o.createdAt)}
+                    {orderTime(o)}
                   </td>
                   <td className="p-md font-mono font-semibold text-on-surface tabular-nums whitespace-nowrap">
                     #{displayId}
@@ -137,6 +156,64 @@ function OrderDetailsResponsive({ orders, products = [] }) {
         </table>
       </div>
     </>
+  );
+}
+
+function SalesPeriodFields({
+  id,
+  label,
+  period,
+  onPeriodChange,
+  from,
+  to,
+  onFromChange,
+  onToChange
+}) {
+  return (
+    <fieldset className="flex flex-col gap-sm rounded-md border border-outline-variant p-md">
+      <legend className="px-xs font-body text-label-md text-on-surface">
+        {label}
+      </legend>
+      <label htmlFor={`${id}-period`} className="sr-only">
+        {label}
+      </label>
+      <select
+        id={`${id}-period`}
+        value={period}
+        onChange={event => onPeriodChange(event.target.value)}
+        className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+      >
+        {SALES_PERIOD_OPTIONS.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {period === 'custom' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          <label className="flex flex-col gap-xs font-body text-label-sm text-on-surface-variant">
+            Du
+            <input
+              type="date"
+              required
+              value={from}
+              onChange={event => onFromChange(event.target.value)}
+              className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md"
+            />
+          </label>
+          <label className="flex flex-col gap-xs font-body text-label-sm text-on-surface-variant">
+            Au
+            <input
+              type="date"
+              required
+              value={to}
+              onChange={event => onToChange(event.target.value)}
+              className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md"
+            />
+          </label>
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -163,11 +240,15 @@ export default function ManagerView({
   const [form, setForm] = useState({
     name: '',
     description: '',
-    category: 'Sandwichs',
+    category: 'Plats',
     price: 1500,
     available: true,
     published: true
   });
+  const [categories, setCategories] = useState(DEFAULT_DISH_CATEGORIES);
+  const [categoryDraft, setCategoryDraft] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [categoryBusy, setCategoryBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -185,6 +266,21 @@ export default function ManagerView({
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
+  const [salesPeriod, setSalesPeriod] = useState('today');
+  const [salesFrom, setSalesFrom] = useState(() => brazzavilleDateKey());
+  const [salesTo, setSalesTo] = useState(() => brazzavilleDateKey());
+  const [comparisonPeriod, setComparisonPeriod] = useState('yesterday');
+  const [comparisonFrom, setComparisonFrom] = useState(() =>
+    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000))
+  );
+  const [comparisonTo, setComparisonTo] = useState(() =>
+    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000))
+  );
+  const [salesPage, setSalesPage] = useState(1);
+  const [salesHistory, setSalesHistory] = useState(null);
+  const [salesHistoryLoading, setSalesHistoryLoading] = useState(false);
+  const [salesHistoryError, setSalesHistoryError] = useState('');
+  const salesHistoryRequestRef = useRef(0);
 
   // Team state
   const [team, setTeam] = useState([]);
@@ -219,6 +315,75 @@ export default function ManagerView({
     }
   }
 
+  async function loadSalesHistory() {
+    const requestId = ++salesHistoryRequestRef.current;
+    setSalesHistoryLoading(true);
+    setSalesHistoryError('');
+    const query = salesHistoryQuery({
+      period: salesPeriod,
+      from: salesFrom,
+      to: salesTo,
+      comparePeriod: comparisonPeriod,
+      compareFrom: comparisonFrom,
+      compareTo: comparisonTo,
+      page: salesPage
+    });
+    try {
+      const data = await apiRequest(`/manager/sales-history?${query}`, { token });
+      if (requestId === salesHistoryRequestRef.current) {
+        setSalesPage(data.pagination.page);
+        setSalesHistory({
+          ...data,
+          orders: data.orders
+        });
+      }
+    } catch (error) {
+      if (requestId === salesHistoryRequestRef.current) {
+        setSalesHistoryError(
+          error.message || 'Impossible de charger l’historique des ventes.'
+        );
+      }
+    } finally {
+      if (requestId === salesHistoryRequestRef.current) {
+        setSalesHistoryLoading(false);
+      }
+    }
+  }
+
+  async function loadCategories() {
+    setCategoryError('');
+    try {
+      const data = await apiRequest('/manager/categories', { token });
+      setCategories(current => [...new Set([...data, ...current])]);
+    } catch (error) {
+      setCategoryError(error.message || 'Impossible de charger les catégories.');
+    }
+  }
+
+  async function createCategory() {
+    const name = categoryDraft.trim();
+    if (!name) {
+      setCategoryError('Indique le nom de la catégorie.');
+      return;
+    }
+    setCategoryBusy(true);
+    setCategoryError('');
+    try {
+      const category = await apiRequest('/manager/categories', {
+        method: 'POST',
+        token,
+        body: { name }
+      });
+      setCategories(current => [...new Set([...current, category.name])]);
+      setForm(current => ({ ...current, category: category.name }));
+      setCategoryDraft('');
+    } catch (error) {
+      setCategoryError(error.message || 'Impossible de créer la catégorie.');
+    } finally {
+      setCategoryBusy(false);
+    }
+  }
+
   async function loadTeam() {
     setTeamLoading(true);
     setTeamError('');
@@ -233,15 +398,32 @@ export default function ManagerView({
   }
 
   useEffect(() => {
-    if (managerTab === 'Activité') {
-      loadSummary();
-      const timer = window.setInterval(loadSummary, 30000);
-      return () => window.clearInterval(timer);
-    }
-    if (managerTab === 'Équipe') {
-      loadTeam();
-    }
-    return undefined;
+    if (managerTab !== 'Activité') return undefined;
+    loadSummary();
+    const timer = window.setInterval(loadSummary, 30000);
+    return () => window.clearInterval(timer);
+  }, [managerTab, token]);
+
+  useEffect(() => {
+    if (managerTab === 'Gestion des plats') loadCategories();
+  }, [managerTab, token]);
+
+  useEffect(() => {
+    if (managerTab === 'Ventes & historique') loadSalesHistory();
+  }, [
+    managerTab,
+    token,
+    salesPeriod,
+    salesFrom,
+    salesTo,
+    comparisonPeriod,
+    comparisonFrom,
+    comparisonTo,
+    salesPage
+  ]);
+
+  useEffect(() => {
+    if (managerTab === 'Équipe') loadTeam();
   }, [managerTab, token]);
 
   function clearImageSelection() {
@@ -294,7 +476,7 @@ export default function ManagerView({
         : {
             name: '',
             description: '',
-            category: 'Sandwichs',
+            category: 'Plats',
             price: 1500,
             available: true,
             published: true
@@ -336,7 +518,7 @@ export default function ManagerView({
         setForm({
           name: '',
           description: '',
-          category: 'Sandwichs',
+          category: 'Plats',
           price: 1500,
           available: true,
           published: true
@@ -420,10 +602,10 @@ export default function ManagerView({
   }, [products, dishSearch]);
 
   const categoryOptions = useMemo(() => {
-    const list = [...DEFAULT_DISH_CATEGORIES];
+    const list = [...new Set([...DEFAULT_DISH_CATEGORIES, ...categories])];
     if (form.category && !list.includes(form.category)) list.push(form.category);
     return list;
-  }, [form.category]);
+  }, [categories, form.category]);
 
   const managerOrders = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('fr');
@@ -436,12 +618,32 @@ export default function ManagerView({
     });
   }, [orders, statusFilter, query]);
 
-  const paidHistoryOrders = useMemo(
-    () => orders.filter(o => o.status === 'Récupérée et payée').slice(0, 300),
-    [orders]
-  );
-
   const dailyOrders = summary?.recentOrders || [];
+  const salesSummary = salesHistory?.summary;
+  const salesComparison = salesHistory?.comparison;
+  const salesDifference = salesComparison
+    ? `${salesComparison.difference > 0 ? '+' : ''}${money(salesComparison.difference)}`
+    : '—';
+  const salesPercentage =
+    salesComparison?.percentage === null
+      ? '— (base de comparaison nulle)'
+      : salesComparison
+      ? `${salesComparison.percentage > 0 ? '+' : ''}${salesComparison.percentage.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+      : '—';
+  const salesBreakdowns = [
+    {
+      key: 'categories',
+      title: 'Ventes par catégorie',
+      rows: salesHistory?.categories || [],
+      name: row => row.category
+    },
+    {
+      key: 'products',
+      title: 'Ventes par produit',
+      rows: salesHistory?.products || [],
+      name: row => row.name
+    }
+  ];
   const currentPreviewUrl =
     imagePreview || (!removeImage ? editing?.imageUrl || '' : '');
 
@@ -514,6 +716,48 @@ export default function ManagerView({
             ))}
           </select>
         </label>
+
+        <div className="flex flex-col gap-xs">
+          <label
+            htmlFor="mgr-new-category"
+            className="font-body text-label-md text-on-surface"
+          >
+            Ajouter une catégorie
+          </label>
+          <div className="flex gap-xs">
+            <input
+              id="mgr-new-category"
+              type="text"
+              maxLength={40}
+              value={categoryDraft}
+              onChange={event => {
+                setCategoryDraft(event.target.value);
+                setCategoryError('');
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  createCategory();
+                }
+              }}
+              placeholder="Ex. Desserts"
+              className="min-w-0 flex-1 min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={categoryBusy || !categoryDraft.trim()}
+              onClick={createCategory}
+              className="min-h-[44px] px-md rounded-md bg-primary text-on-primary font-body text-label-sm disabled:opacity-50"
+            >
+              Ajouter
+            </button>
+          </div>
+          {categoryError && (
+            <p className="font-body text-body-sm text-error" role="alert">
+              {categoryError}
+            </p>
+          )}
+        </div>
 
         <label className="flex flex-col gap-xs">
           <span className="font-body text-label-md text-on-surface">
@@ -1321,24 +1565,194 @@ export default function ManagerView({
                 Historique des commandes encaissées
               </h1>
               <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                Commandes réglées et remises au comptoir.
+                Ventes confirmées au statut « récupérée et payée ».
               </p>
             </div>
 
-            {paidHistoryOrders.length === 0 ? (
-              <EmptyState
-                icon="payments"
-                title="Aucune commande encaissée"
-                description="Les commandes payées au comptoir apparaîtront ici."
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-md">
+              <SalesPeriodFields
+                id="sales-primary"
+                label="Période à consulter"
+                period={salesPeriod}
+                onPeriodChange={value => {
+                  setSalesPeriod(value);
+                  setSalesPage(1);
+                }}
+                from={salesFrom}
+                to={salesTo}
+                onFromChange={value => {
+                  setSalesFrom(value);
+                  setSalesPage(1);
+                }}
+                onToChange={value => {
+                  setSalesTo(value);
+                  setSalesPage(1);
+                }}
               />
-            ) : (
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-card">
-                <OrderDetailsResponsive
-                  orders={paidHistoryOrders}
-                  products={products}
-                />
-              </div>
+              <SalesPeriodFields
+                id="sales-comparison"
+                label="Comparer avec"
+                period={comparisonPeriod}
+                onPeriodChange={value => {
+                  setComparisonPeriod(value);
+                  setSalesPage(1);
+                }}
+                from={comparisonFrom}
+                to={comparisonTo}
+                onFromChange={value => {
+                  setComparisonFrom(value);
+                  setSalesPage(1);
+                }}
+                onToChange={value => {
+                  setComparisonTo(value);
+                  setSalesPage(1);
+                }}
+              />
+            </div>
+
+            {salesHistoryError && (
+              <AlertBanner
+                tone="error"
+                message={salesHistoryError}
+                onRetry={loadSalesHistory}
+              />
             )}
+            {salesHistoryLoading && !salesHistory ? (
+              <LoadingSkeleton count={4} variant="rows" />
+            ) : salesHistory ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
+                  {[
+                    {
+                      label: `Total vendu (${salesSummary.from} au ${salesSummary.to})`,
+                      value: money(salesSummary.total)
+                    },
+                    {
+                      label: 'Commandes encaissées',
+                      value: salesSummary.orderCount
+                    },
+                    {
+                      label: `Différence vs ${salesComparison.from} au ${salesComparison.to}`,
+                      value: salesDifference
+                    },
+                    {
+                      label: 'Évolution',
+                      value: salesPercentage
+                    }
+                  ].map(metric => (
+                    <article
+                      key={metric.label}
+                      className="bg-surface-container-lowest border border-outline-variant rounded-lg p-md shadow-card flex flex-col gap-xs"
+                    >
+                      <span className="font-body text-label-sm text-on-surface-variant">
+                        {metric.label}
+                      </span>
+                      <span className="font-mono text-title-md text-primary tabular-nums">
+                        {metric.value}
+                      </span>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-md">
+                  {salesBreakdowns.map(section => (
+                    <section
+                      key={section.key}
+                      className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-card"
+                    >
+                      <div className="p-md border-b border-outline-variant bg-surface-container-low">
+                        <h2 className="font-headline text-title-md text-on-surface">
+                          {section.title}
+                        </h2>
+                      </div>
+                      {section.rows.length === 0 ? (
+                        <p className="p-md font-body text-body-md text-on-surface-variant">
+                          Aucune vente sur cette période.
+                        </p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse">
+                            <thead className="border-b border-outline-variant font-body text-label-sm text-on-surface-variant">
+                              <tr>
+                                <th className="p-md">Produit / catégorie</th>
+                                <th className="p-md text-right">Quantité</th>
+                                <th className="p-md text-right">Montant</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-outline-variant font-body text-body-md">
+                              {section.rows.map(row => (
+                                <tr key={section.key === 'products' ? row.dishId : row.category}>
+                                  <td className="p-md font-semibold text-on-surface">
+                                    {section.name(row)}
+                                  </td>
+                                  <td className="p-md text-right font-mono tabular-nums">
+                                    {row.quantity}
+                                  </td>
+                                  <td className="p-md text-right font-mono text-primary tabular-nums">
+                                    {money(row.revenue)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  ))}
+                </div>
+
+                <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-card">
+                  <div className="p-md border-b border-outline-variant bg-surface-container-low">
+                    <h2 className="font-headline text-title-md text-on-surface">
+                      Toutes les commandes encaissées
+                    </h2>
+                  </div>
+                  {salesHistory.orders.length === 0 ? (
+                    <EmptyState
+                      icon="payments"
+                      title="Aucune commande encaissée"
+                      description="Les commandes payées au comptoir apparaîtront ici."
+                    />
+                  ) : (
+                    <OrderDetailsResponsive
+                      orders={salesHistory.orders}
+                      products={products}
+                      showPaidAt
+                    />
+                  )}
+                  {salesHistory.pagination.total > 0 && (
+                    <div className="flex items-center justify-between gap-sm p-md border-t border-outline-variant">
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        Page {salesHistory.pagination.page} sur {salesHistory.pagination.pageCount}
+                        {' · '}
+                        {salesHistory.pagination.total} commandes
+                      </span>
+                      <div className="flex gap-xs">
+                        <button
+                          type="button"
+                          disabled={salesHistory.pagination.page <= 1 || salesHistoryLoading}
+                          onClick={() => setSalesPage(page => Math.max(1, page - 1))}
+                          className="min-h-[40px] px-md rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
+                        >
+                          Précédent
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            salesHistory.pagination.page >= salesHistory.pagination.pageCount ||
+                            salesHistoryLoading
+                          }
+                          onClick={() => setSalesPage(page => page + 1)}
+                          className="min-h-[40px] px-md rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
+                        >
+                          Suivant
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </>
+            ) : null}
           </section>
         )}
 

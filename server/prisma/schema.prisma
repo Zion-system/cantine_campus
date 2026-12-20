@@ -66,6 +66,13 @@ model Dish {
   orderItems  OrderItem[]
 }
 
+model DishCategory {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String   @unique
+  createdAt      DateTime @default(now())
+}
+
 model Order {
   id          String      @id @default(cuid())
   number      Int         @unique @default(autoincrement())
@@ -87,13 +94,15 @@ model Order {
 }
 
 model OrderItem {
-  id        String @id @default(cuid())
-  orderId   String
-  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  dishId    String
-  dish      Dish   @relation(fields: [dishId], references: [id])
-  quantity  Int
-  unitPrice Int
+  id              String @id @default(cuid())
+  orderId         String
+  order           Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId          String
+  dish            Dish   @relation(fields: [dishId], references: [id])
+  quantity        Int
+  unitPrice       Int
+  dishNameAtSale  String?
+  categoryAtSale  String?
 }
 
 model PushSubscription {

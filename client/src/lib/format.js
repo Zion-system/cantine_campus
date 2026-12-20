@@ -24,7 +24,14 @@ export const NEXT_ORDER_STATUS = {
   Prête: 'PAID'
 };
 
-export const DEFAULT_DISH_CATEGORIES = ['Sandwichs', 'Plats', 'Boissons'];
+export const DEFAULT_DISH_CATEGORIES = [
+  'Plats',
+  'Pains garnis',
+  'Boissons',
+  'Biscuits & sucreries',
+  'Chips & snacks salés',
+  'Autres'
+];
 
 export function vapidBytes(value) {
   const pad = '='.repeat((4 - (value.length % 4)) % 4);
@@ -47,14 +54,25 @@ export function formatClockTime(value) {
   });
 }
 
+export function formatDateTime(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleString('fr-FR', {
+    timeZone: 'Africa/Brazzaville',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 export function formatCountdown(seconds) {
   const n = Math.max(0, Number(seconds || 0));
   return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 }
 
 export function categoryLabel(category) {
-  if (category === 'Plats') return 'Plats chauds';
-  return category || 'Autre';
+  return category || 'Autres';
 }
 
 export function getDishCategories(dishes = []) {
