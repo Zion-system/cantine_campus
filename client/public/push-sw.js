@@ -1,7 +1,7 @@
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() || '' }; }
-  const title = payload.title || 'Cantine Campus';
+  const title = payload.title || 'Cantine ESGAE';
   const options = {
     body: payload.body || 'Une mise à jour de votre commande est disponible.',
     tag: payload.tag || 'cantine-order-ready',

@@ -1,108 +1,868 @@
-import React,{useCallback,useEffect,useMemo,useRef,useState}from'react';
-import{ArrowRight,Bell,Check,ChefHat,Clock3,LogOut,Minus,Plus,Search,ShoppingBasket,Utensils,Wallet,X,User,ClipboardList}from'lucide-react';
-import'./style.css';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AuthView from './components/AuthView.jsx';
+import ManagerView from './components/ManagerView.jsx';
+import StaffView from './components/StaffView.jsx';
+import StudentView from './components/StudentView.jsx';
+import { Icon } from './components/UiPrimitives.jsx';
+import { apiRequest } from './lib/api.js';
+import {
+  NEXT_ORDER_STATUS,
+  normalizedDish,
+  normalizedOrder,
+  STATUS_LABEL,
+  VAPID_PUBLIC_KEY,
+  vapidBytes
+} from './lib/format.js';
+import './style.css';
 
-const API='/api';
-const VAPID_PUBLIC_KEY=import.meta.env.VITE_VAPID_PUBLIC_KEY||'';
-function vapidBytes(value){const pad='='.repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
-const roleLabel={STUDENT:'Étudiant',STAFF:'Personnel',MANAGER:'Gérant'};
-const statusLabel={PENDING:'En attente',PREPARING:'En préparation',READY:'Prête',PAID:'Récupérée et payée',CANCELLED:'Annulée'};
-const statusCode={'En attente':'PREPARING','En préparation':'READY','Prête':'PAID'};
-const emojiFor=name=>name?.toLowerCase().includes('bissap')?'🥤':name?.toLowerCase().includes('eau')?'💧':name?.toLowerCase().includes('riz')?'🍛':name?.toLowerCase().includes('salade')?'🥪':name?.toLowerCase().includes('poulet')?'🥖':'🍽️';
-const money=n=>`${Number(n||0).toLocaleString('fr-FR')} FCFA`;
-async function apiRequest(path,{method='GET',body,token}={}){
- const response=await fetch(`${API}${path}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||`Erreur serveur (${response.status})`);
- return data;
-}
-function normalizedDish(d){return{...d,cat:d.category,desc:d.description||'',emoji:emojiFor(d.name)}}
-function normalizedOrder(o){return{...o,displayId:`C-${String(o.number).padStart(3,'0')}`,student:o.studentName||o.student?.name||'',status:statusLabel[o.status]||o.status,time:new Date(o.createdAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),remaining:o.expiresAt?Math.max(0,Math.floor((new Date(o.expiresAt)-Date.now())/1000)):null,items:(o.items||[]).map(i=>[i.dishId,i.quantity]),total:o.total}}
+export default function App() {
+  const [auth, setAuth] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('cantine-auth') || 'null');
+    } catch {
+      return null;
+    }
+  });
 
-export default function App(){
- const[auth,setAuth]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('cantine-auth')||'null')}catch{return null}});
- const[register,setRegister]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[fullName,setFullName]=useState(''),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState(''),[pendingVerification,setPendingVerification]=useState(false),[showResend,setShowResend]=useState(false),[resendBusy,setResendBusy]=useState(false),[forgotMode,setForgotMode]=useState(false),[resetToken,setResetToken]=useState(''),[resetPassword,setResetPassword]=useState(''),[resetConfirm,setResetConfirm]=useState(''),[resetBusy,setResetBusy]=useState(false);
- const[studentTab,setStudentTab]=useState('Menu'),[staffTab,setStaffTab]=useState('Commandes'),[managerTab,setManagerTab]=useState('Activité');
- const[products,setProducts]=useState([]),[orders,setOrders]=useState([]),[cart,setCart]=useState({}),[category,setCategory]=useState('Tous'),[search,setSearch]=useState(''),[selected,setSelected]=useState(null),[detail,setDetail]=useState(null),[detailQty,setDetailQty]=useState(1),[cartOpen,setCartOpen]=useState(false),[confirmation,setConfirmation]=useState(null),[toast,setToast]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState(''),[online,setOnline]=useState(true);
- const orderKeyRef=useRef(null);
- const say=useCallback(m=>{setToast(m);window.setTimeout(()=>setToast(''),3200)},[]);
- const token=auth?.token,role=auth?.user?.role;
- const loadProducts=useCallback(async(currentToken,currentRole)=>{const data=await apiRequest(currentRole==='MANAGER'?'/manager/dishes':currentRole==='STAFF'?'/staff/dishes':'/dishes',{token:currentToken});setProducts(data.map(normalizedDish))},[]);
- const loadOrders=useCallback(async(currentToken)=>{const data=await apiRequest('/orders',{token:currentToken});setOrders(prev=>{const previous=new Map(prev.map(o=>[o.id,o.status]));const ready=data.filter(o=>o.status==='READY'&&previous.get(o.id)&&previous.get(o.id)!==statusLabel[o.status]);if(ready.length) say(ready.length===1?`Ta commande #C-${String(ready[0].number).padStart(3,'0')} est prête.`:`${ready.length} commandes sont prêtes.`);return data.map(normalizedOrder)})},[say]);
- useEffect(()=>{loadProducts(token,role).catch(e=>say(`Chargement du menu impossible : ${e.message}`))},[loadProducts,say,token,role]);
- useEffect(()=>{const onlineNow=()=>setOnline(true),offlineNow=()=>setOnline(false);window.addEventListener('online',onlineNow);window.addEventListener('offline',offlineNow);setOnline(navigator.onLine);return()=>{window.removeEventListener('online',onlineNow);window.removeEventListener('offline',offlineNow)}},[]);
- useEffect(()=>{if(role==='STUDENT'&&new URLSearchParams(window.location.search).get('view')==='orders')setStudentTab('Commandes')},[role]);
- useEffect(()=>{const params=new URLSearchParams(window.location.search),verificationToken=params.get('verify'),passwordToken=params.get('reset');if(verificationToken||passwordToken)window.history.replaceState({},'',window.location.pathname);if(passwordToken){setResetToken(passwordToken);sessionStorage.removeItem('cantine-auth');setAuth(null);setAuthError('');return}if(!verificationToken)return;apiRequest('/auth/verify-email',{method:'POST',body:{token:verificationToken}}).then(result=>{setAuthError(result.message);setRegister(false);setPendingVerification(false)}).catch(err=>{setAuthError(err.message||'Lien invalide ou expiré.');setShowResend(true)});},[]);
- useEffect(()=>{if(!token)return;let alive=true;apiRequest('/me',{token}).then(user=>{if(alive){const next={token,user};setAuth(next);sessionStorage.setItem('cantine-auth',JSON.stringify(next));setName(user.name||'')}}).catch(()=>{if(alive){sessionStorage.removeItem('cantine-auth');setAuth(null)}});return()=>{alive=false}},[]);
- useEffect(()=>{if(!token)return;let alive=true;const refresh=()=>loadOrders(token).catch(e=>{if(alive)say(`Actualisation des commandes impossible : ${e.message}`)});refresh();const t=window.setInterval(refresh,15000);return()=>{alive=false;window.clearInterval(t)}},[token,loadOrders,say]);
- useEffect(()=>{const t=window.setInterval(()=>setOrders(os=>os.map(o=>o.status==='Prête'&&o.remaining!==null?{...o,remaining:Math.max(0,o.remaining-1)}:o)),1000);return()=>window.clearInterval(t)},[]);
- const visible=useMemo(()=>products.filter(p=>p.published&&p.available&&(category==='Tous'||p.cat===category)&&`${p.name} ${p.desc}`.toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))),[products,category,search]);
- const total=Object.entries(cart).reduce((sum,[id,n])=>sum+(products.find(p=>p.id===id)?.price||0)*n,0),quantity=Object.values(cart).reduce((a,b)=>a+b,0);
- const ownOrders=orders.filter(o=>role!=='STUDENT'||o.studentId===auth?.user?.id);
- function add(id,delta=1){orderKeyRef.current=null;setCart(c=>{const next={...c};const count=Math.max(0,(next[id]||0)+delta);if(count)next[id]=count;else delete next[id];return next})}
- async function authenticate(e){e.preventDefault();setAuthBusy(true);setAuthError('');setShowResend(false);try{const wasRegister=register;const data=wasRegister?await apiRequest('/auth/register',{method:'POST',body:{name:fullName.trim(),email:email.trim(),password}}):await apiRequest('/auth/login',{method:'POST',body:{email:email.trim(),password}});if(wasRegister){setPendingVerification(true);setRegister(false);setPassword('');setAuthError(data.message||'Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse avant de te connecter.');return}if(!data?.token||!data?.user?.role)throw new Error('La réponse de connexion est incomplète. Réessaie.');if(!['STUDENT','STAFF','MANAGER'].includes(data.user.role))throw new Error('Ce compte n’a pas de profil autorisé. Contacte le responsable de la cantine.');const next={token:data.token,user:data.user};sessionStorage.setItem('cantine-auth',JSON.stringify(next));setAuth(next);setName(data.user.name||'');setPassword('');say(`Bienvenue, ${data.user.name||data.user.email}.`)}catch(err){const m=err.message||'';const friendly=m.includes('Identifiants incorrects')?'Adresse e-mail ou mot de passe incorrect. Vérifie tes informations et réessaie.':m.includes('déjà ce courriel')?'Cette adresse e-mail est déjà associée à un compte. Connecte-toi ou utilise une autre adresse.':m.includes('non confirmée')?'Confirme d’abord ton adresse avec le lien reçu par e-mail.':m.includes('8 caractères')?'Choisis un mot de passe d’au moins 8 caractères.':m.includes('Failed to fetch')||m.includes('fetch')?'Connexion momentanément indisponible. Vérifie que le serveur fonctionne, puis réessaie.':m;setAuthError(friendly||'Une erreur est survenue. Réessaie dans un instant.');if(m.includes('non confirmée'))setShowResend(true)}finally{setAuthBusy(false)}}
- async function requestPasswordReset(e){e.preventDefault();setResetBusy(true);setAuthError('');try{const result=await apiRequest('/auth/forgot-password',{method:'POST',body:{email:email.trim()}});setAuthError(result.message||'Si un compte actif et vérifié utilise cette adresse, un lien a été envoyé.')}catch(err){setAuthError(err.message||'Demande momentanément indisponible. Réessaie plus tard.')}finally{setResetBusy(false)}}
- async function submitPasswordReset(e){e.preventDefault();setResetBusy(true);setAuthError('');if(resetPassword!==resetConfirm){setAuthError('Les deux mots de passe ne correspondent pas.');setResetBusy(false);return}try{const result=await apiRequest('/auth/reset-password',{method:'POST',body:{token:resetToken,password:resetPassword,confirmPassword:resetConfirm}});setResetToken('');setResetPassword('');setResetConfirm('');setForgotMode(false);setPassword('');setAuthError(result.message||'Mot de passe modifié. Connecte-toi avec le nouveau.')}catch(err){setAuthError(err.message||'Lien invalide ou expiré. Demande une nouvelle réinitialisation.')}finally{setResetBusy(false)}}
- async function resendVerification(){setResendBusy(true);setAuthError('');try{const result=await apiRequest('/auth/resend-verification',{method:'POST',body:{email:email.trim(),password}});setAuthError(result.message||'Si le compte est admissible, un nouveau lien a été envoyé.');setShowResend(false)}catch(err){setAuthError(err.message||'Envoi impossible pour le moment. Réessaie plus tard.')}finally{setResendBusy(false)}}
- function logout(){sessionStorage.removeItem('cantine-auth');setAuth(null);setOrders([]);setCart({});setStudentTab('Menu');say('Déconnexion effectuée.')}
- async function placeOrder(){if(!online)return say('Pas de connexion Internet. Ta commande n’a pas été envoyée.');const items=Object.entries(cart).filter(([,n])=>n>0).map(([dishId,quantity])=>({dishId,quantity}));if(!items.length)return say('Ton panier est vide.');if(!orderKeyRef.current){if(crypto.randomUUID)orderKeyRef.current=crypto.randomUUID();else{const b=crypto.getRandomValues(new Uint8Array(16));const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');orderKeyRef.current=`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20)}`}}setBusy(true);try{const order=await apiRequest('/orders',{method:'POST',token,body:{idempotencyKey:orderKeyRef.current,items}});orderKeyRef.current=null;const clean=normalizedOrder(order);setCart({});setConfirmation(clean);setCartOpen(true);await loadOrders(token);say(`Commande #${clean.displayId} enregistrée.`)}catch(e){say(e.message)}finally{setBusy(false)}}
- async function cancelOrder(order){if(!online)return say('Connexion Internet requise pour annuler.');if(!window.confirm(`Annuler la commande #${order.displayId} ?`))return;setBusy(true);try{await apiRequest(`/orders/${order.id}/cancel`,{method:'POST',token,body:{}});await loadOrders(token);say(`Commande #${order.displayId} annulée.`)}catch(e){say(e.message)}finally{setBusy(false)}}
+  // Auth form states
+  const [register, setRegister] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authSuccess, setAuthSuccess] = useState('');
+  const [pendingVerification, setPendingVerification] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
+  const [resetToken, setResetToken] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
 
- async function changeStatus(order){const targetByCurrent={'En attente':'PREPARING','En préparation':'READY','Prête':'PAID'};const target=targetByCurrent[order.status];if(!target)return say('Cette commande ne peut plus changer de statut.');setBusy(true);try{await apiRequest(`/orders/${order.id}/status`,{method:'PATCH',token,body:{status:target}});await loadOrders(token);say(target==='READY'?'Commande prête : délai de 30 minutes démarré.':target==='PREPARING'?'Préparation démarrée.':'Remise et paiement confirmés.')}catch(e){say(e.message)}finally{setBusy(false)}}
- async function saveDish(dish,id){setBusy(true);try{if(id)await apiRequest(`/dishes/${id}`,{method:'PATCH',token,body:dish});else await apiRequest('/dishes',{method:'POST',token,body:dish});await loadProducts(token,role);say(id?'Plat modifié.':'Plat ajouté.')}catch(e){say(e.message)}finally{setBusy(false)}}
- async function toggleDish(d,field='published'){try{await apiRequest(`/dishes/${d.id}`,{method:'PATCH',token,body:{[field]:!d[field]}});await loadProducts(token,role);say(field==='available'?(d.available?'Plat marqué épuisé.':'Plat de nouveau disponible.'):(d.published?'Plat masqué.':'Plat publié.'))}catch(e){say(e.message)}}
- async function setAvailability(d,available){try{await apiRequest(`/staff/dishes/${d.id}/availability`,{method:'PATCH',token,body:{available}});await loadProducts(token,role);say(available?'Plat remis disponible.':'Plat marqué épuisé.')}catch(e){say(e.message)}}
- async function requestNotif(){if(!('Notification'in window)||!('serviceWorker'in navigator))return say('Les notifications ne sont pas prises en charge par ce navigateur.');if(!VAPID_PUBLIC_KEY)return say('Les notifications Push ne sont pas encore configurées par la cantine. Tu peux suivre la commande dans l’onglet Commandes.');try{const permission=await Notification.requestPermission();if(permission!=='granted')return say(permission==='denied'?'Permission refusée dans les réglages du navigateur.':'Permission non définie.');const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidBytes(VAPID_PUBLIC_KEY)});await apiRequest('/push/subscribe',{method:'POST',token,body:{subscription}});say('Notifications de retrait activées sur cet appareil.')}catch(e){say(`Activation des notifications impossible : ${e.message}`)}}
- if(!auth)return <><header className="top"><div className="brand"><span className="mark"><Utensils/></span><span><b>Cantine Campus</b><small>Brazzaville · Service du midi</small></span></div><span className="signed">Accès sécurisé</span></header><main className="auth-main"><section className="card auth-card"><p className="eyebrow">CANTINE CAMPUS</p><h1>{resetToken?'Choisir un nouveau mot de passe':forgotMode?'Mot de passe oublié ?':register?'Créer un compte étudiant':'Connexion'}</h1><p className="muted">{resetToken?'Choisis un mot de passe facile à retenir et difficile à deviner.':forgotMode?'Nous enverrons un lien sécurisé à l’adresse associée au compte.':register?'Inscris-toi pour passer et suivre tes commandes.':'Un seul formulaire pour tous les profils. Tes accès déterminent automatiquement les fonctions disponibles.'}</p>{authError&&<p className={pendingVerification?'hint':authError.startsWith('Mot de passe modifié')?'hint':'auth-error'} role="status">{authError}</p>}
- {resetToken?<><form onSubmit={submitPasswordReset} className="auth-form"><label>Nouveau mot de passe<input required type="password" minLength={8} maxLength={64} value={resetPassword} onChange={e=>setResetPassword(e.target.value)} autoComplete="new-password"/><small>8 caractères minimum. Une phrase facile à mémoriser fonctionne aussi.</small></label><label>Confirme le nouveau mot de passe<input required type="password" minLength={8} maxLength={64} value={resetConfirm} onChange={e=>setResetConfirm(e.target.value)} autoComplete="new-password"/></label><button className="primary full" disabled={resetBusy}>{resetBusy?'Mise à jour…':'Enregistrer le nouveau mot de passe'}</button></form><button className="link-button" type="button" onClick={()=>{setResetToken('');setForgotMode(true);setAuthError('')}}>Demander un nouveau lien</button><button className="link-button" type="button" onClick={()=>{setResetToken('');setAuthError('')}}>Retour à la connexion</button></>
- :forgotMode?<><form onSubmit={requestPasswordReset} className="auth-form"><label>Adresse e-mail<input required type="email" maxLength="254" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label><button className="primary full" disabled={resetBusy}>{resetBusy?'Envoi…':'Envoyer le lien de réinitialisation'}</button></form><button className="link-button" type="button" onClick={()=>{setForgotMode(false);setAuthError('')}}>Retour à la connexion</button></>
- :!pendingVerification&&<><form onSubmit={authenticate} className="auth-form">{register&&<label>Nom complet<input required maxLength="100" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name"/></label>}<label>Adresse e-mail<input required type="email" maxLength="254" value={email} onChange={e=>{setEmail(e.target.value);setAuthError('')}} autoComplete="username"/></label><label>Mot de passe<input required type="password" minLength={register?8:1} maxLength={64} value={password} onChange={e=>{setPassword(e.target.value);setAuthError('')}} autoComplete={register?'new-password':'current-password'}/>{register&&<small>8 caractères minimum. Les espaces et les phrases de passe sont acceptés.</small>}</label><button className="primary full" disabled={authBusy}>{authBusy?'Vérification…':register?'Créer mon compte':'Se connecter'}</button></form>{showResend&&!register&&<button className="link-button" type="button" disabled={resendBusy||!email.trim()||!password} onClick={resendVerification}>{resendBusy?'Envoi en cours…':'Renvoyer le lien de confirmation'}</button>}{!register&&<button className="link-button" type="button" onClick={()=>{setForgotMode(true);setAuthError('')}}>Mot de passe oublié ?</button>}<button className="link-button" type="button" onClick={()=>{setRegister(x=>!x);setAuthError('');setShowResend(false)}}>{register?'J’ai déjà un compte':'Créer un compte étudiant'}</button><p className="hint">Personnel et Gérant : connecte-toi avec les identifiants fournis par le responsable. L’espace correspondant à ton compte s’ouvrira automatiquement.</p></>}
- </section></main>{toast&&<div className="toast">{toast}</div>}</>;
- const displayName=auth.user.name||auth.user.email,displayRole=roleLabel[role]||role;
- return <><header className="top"><div className="brand"><span className="mark"><Utensils/></span><span><b>Cantine Campus</b><small>Brazzaville · Service du midi</small></span></div><div className="signed"><User size={15}/>{displayName}<span className="role-chip">{displayRole}</span></div><button className="secondary compact logout" onClick={logout}><LogOut size={15}/>Déconnexion</button></header>{!online&&<div className="auth-error" role="status" style={{margin:'10px auto',maxWidth:900}}>Connexion Internet indisponible. Les nouvelles commandes et changements de statut ne peuvent pas être envoyés.</div>}
- {role==='STUDENT'&&<div className="student-shell"><header className="student-head"><nav className="student-tabs" aria-label="Navigation étudiant">{[['Menu',Utensils],['Commandes',ClipboardList],['Alertes',Bell]].map(([label,Icon])=><button key={label} className={studentTab===label?'current':''} onClick={()=>{setStudentTab(label);setConfirmation(null)}}><Icon size={16}/>{label}{label==='Commandes'&&ownOrders.filter(o=>!['Annulée','Récupérée et payée'].includes(o.status)).length>0&&<i>{ownOrders.filter(o=>!['Annulée','Récupérée et payée'].includes(o.status)).length}</i>}</button>)}</nav></header>
- {studentTab==='Menu'&&<main className="student-main student-menu-main"><section className="student-search"><label className="search"><Search size={17}/><input placeholder="Rechercher pain poulet, jus…" value={search} onChange={e=>setSearch(e.target.value)}/></label><div className="chips">{['Tous','Sandwichs','Plats','Boissons'].map(c=><button key={c} className={category===c?'active':''} onClick={()=>setCategory(c)}>{c==='Plats'?'Plats chauds':c}</button>)}</div></section><section><div className="between section-title"><h2>Plats du jour</h2><span className="muted">{visible.length} plats publiés</span></div><div className="mobile-dishes">{visible.map(p=><article className="card mobile-dish" key={p.id}><button className="food-thumb" onClick={()=>{setDetail(p);setDetailQty(1)}} aria-label={`Voir ${p.name}`}><span>{p.emoji}</span></button><div className="mobile-dish-info"><button className="dish-open" onClick={()=>{setDetail(p);setDetailQty(1)}}><h3>{p.name}</h3><p>{p.desc}</p></button><div className="between"><b className="price">{money(p.price)}</b><button className="primary compact" onClick={()=>add(p.id)}><Plus size={15}/> Ajouter</button></div></div></article>)}</div>{!visible.length&&<div className="empty-state card"><Utensils/><b>Aucun plat trouvé</b><span>Aucun plat publié disponible.</span></div>}</section><aside className="desktop-cart card"><h2><ShoppingBasket size={19}/> Votre panier</h2>{Object.entries(cart).map(([id,n])=>{const p=products.find(x=>x.id===id);return p&&<CartRow key={id} p={p} n={n} add={add}/>})}<p className="hint"><User size={15}/> Commande au nom de <b>{displayName}</b></p><div className="notice-info"><Wallet/> Paiement sur place à la caisse lors du retrait.</div><div className="total"><b>Total à régler sur place</b><strong>{money(total)}</strong></div><button className="primary full" disabled={!quantity||busy||!online} onClick={placeOrder}>Valider la commande</button></aside></main>}
- {studentTab==='Commandes'&&<main className="student-main"><section className="student-orders"><h2>Commandes en cours</h2>{ownOrders.filter(o=>!['Annulée','Récupérée et payée'].includes(o.status)).length?ownOrders.filter(o=>!['Annulée','Récupérée et payée'].includes(o.status)).map(o=><OrderCard key={o.id} o={o} products={products} onCancel={cancelOrder} busy={busy}/>):<div className="card empty-state">Aucune commande en cours.</div>}<h2 className="history-title">Historique récent</h2>{ownOrders.filter(o=>['Annulée','Récupérée et payée'].includes(o.status)).map(o=><OrderCard key={o.id} o={o} products={products} onCancel={cancelOrder} busy={busy}/>)}</section></main>}
- {studentTab==='Alertes'&&<main className="student-main"><section className="alerts-panel"><h2>Notifications Push</h2><p className="muted">Recevez une alerte lorsque votre commande passe au statut « Prête ».</p><article className="card notice-card"><h3><Bell/> Notifications de retrait</h3><p>Activez les alertes de retrait sur cet appareil. Si les notifications ne sont pas autorisées, consultez l’onglet Commandes pour suivre les statuts.</p><button className="primary full" onClick={requestNotif}>Autoriser les notifications</button></article></section></main>}
- {quantity>0&&studentTab==='Menu'&&<div className="floating-cart"><button className="primary" onClick={()=>setCartOpen(true)}><span className="cart-leading"><b>{quantity}</b> Voir le panier</span><strong>{money(total)}</strong></button></div>}</div>}
- {role==='STAFF'&&<main><StaffPanel orders={orders} products={products} selected={selected} setSelected={setSelected} busy={busy||!online} changeStatus={changeStatus} staffTab={staffTab} setStaffTab={setStaffTab} setAvailability={setAvailability}/></main>}
- {role==='MANAGER'&&<main><ManagerPanel orders={orders} products={products} managerTab={managerTab} setManagerTab={setManagerTab} saveDish={saveDish} toggleDish={toggleDish} busy={busy||!online} token={token} refreshOrders={()=>loadOrders(token)}/></main>}
- {detail&&<div className="campus-modal-overlay" onMouseDown={e=>e.target===e.currentTarget&&setDetail(null)}><section className="student-modal" role="dialog" aria-modal="true" aria-labelledby="dish-title"><div className="between"><h2 id="dish-title">{detail.name}</h2><button className="icon-btn" onClick={()=>setDetail(null)} aria-label="Fermer"><X/></button></div><div className="modal-food">{detail.emoji}</div><div className="between"><span className="cat-label">{detail.cat}</span><b className="price modal-price">{money(detail.price)}</b></div><p className="muted">{detail.desc}</p><div className="quantity-row"><b>Quantité</b><div className="stepper"><button onClick={()=>setDetailQty(n=>Math.max(1,n-1))}><Minus size={16}/></button>{detailQty}<button onClick={()=>setDetailQty(n=>n+1)}><Plus size={16}/></button></div></div><button className="primary full" onClick={()=>{add(detail.id,detailQty);setDetail(null)}}>Ajouter au panier · {money(detail.price*detailQty)}</button></section></div>}
- {cartOpen&&<div className="campus-modal-overlay" onMouseDown={e=>e.target===e.currentTarget&&setCartOpen(false)}><section className="student-modal cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-title"><div className="between"><h2 id="cart-title">{confirmation?'Commande confirmée':'Votre panier'}</h2><button className="icon-btn" onClick={()=>{setCartOpen(false);setConfirmation(null)}} aria-label="Fermer"><X/></button></div>{confirmation?<><div className="confirmation"><span className="status amber">◷ En attente</span><small>Numéro de commande</small><strong>#{confirmation.displayId}</strong><p>Présentez ce numéro au comptoir lorsque votre commande sera prête.</p></div><div className="notice-info"><Clock3/> Le délai de 30 minutes commence au statut « Prête ».</div><button className="primary full" onClick={()=>{setCartOpen(false);setConfirmation(null);setStudentTab('Commandes')}}>Suivre mes commandes <ArrowRight size={17}/></button></>:<>{Object.entries(cart).map(([id,n])=>{const p=products.find(x=>x.id===id);return p&&<CartRow key={id} p={p} n={n} add={add}/>})}<p className="hint"><User size={15}/> Commande au nom de <b>{displayName}</b></p><div className="notice-info"><Wallet/> Paiement sur place à la caisse lors du retrait.</div><div className="total"><b>Total à régler sur place</b><strong>{money(total)}</strong></div><button className="primary full" disabled={!quantity||busy||!online} onClick={placeOrder}>{busy?'Envoi…':'Valider la commande'}</button></>}</section></div>}
- {toast&&<div className="toast" role="status">{toast}</div>}</>;
-}
-function CartRow({p,n,add}){return <div className="cart-row"><span>{p.name}<small>{money(p.price*n)}</small></span><div className="stepper"><button onClick={()=>add(p.id,-1)} aria-label="Diminuer"><Minus size={14}/></button>{n}<button onClick={()=>add(p.id)} aria-label="Augmenter"><Plus size={14}/></button></div></div>}
-function Timer({seconds}){const n=Math.max(0,seconds||0);return <strong>{String(Math.floor(n/60)).padStart(2,'0')}:{String(n%60).padStart(2,'0')}</strong>}
-function Status({status}){const icon={'Prête':'notifications_active','En attente':'schedule','En préparation':'skillet','Récupérée et payée':'check_circle','Annulée':'cancel'}[status]||'info';return <span className={`status ${status==='Prête'?'green':status==='En attente'?'amber':status==='En préparation'?'teal':status==='Annulée'?'red':''}`}><span className="material-symbols-outlined" aria-hidden="true">{icon}</span>{status}</span>}
-function OrderCard({o,products,onCancel,busy}){return <article className={`card order student-order ${o.status==='Prête'?'ready-order':''}`}><div className="between"><div><b className="order-no">#{o.displayId}</b><p className="muted">Passée à {o.time} · À régler au comptoir</p></div><Status status={o.status}/></div>{o.status==='Prête'&&<div className="countdown"><div><Clock3/><span><b>Ta commande est prête</b><small>Retire-la dans les 30 minutes</small></span></div><Timer seconds={o.remaining}/></div>}<p className="order-items">{o.items.map(([id,n])=>`${n}× ${products.find(p=>p.id===id)?.name||'Plat'}`).join(' · ')}</p><b className="price">Total : {money(o.total)}</b>{o.status==='En préparation'&&<p className="muted no-timer">En cuisine. Le délai démarrera lorsqu’elle sera prête.</p>}{o.status==='En attente'&&<button className="secondary compact" disabled={busy||!onCancel} onClick={()=>onCancel(o)}>Annuler avant préparation</button>}</article>}
-function Metric({label,value}){return <article className="card metric"><span>{label}</span><strong>{value}</strong></article>}
-function StaffPanel({orders,products,selected,setSelected,busy,changeStatus,staffTab,setStaffTab,setAvailability}){
- const[filter,setFilter]=useState('Toutes'),[query,setQuery]=useState('');
- const chosen=orders.find(o=>o.id===selected)||orders[0];
- const list=orders.filter(o=>(filter==='Toutes'||o.status===filter)&&`${o.displayId} ${o.student}`.toLowerCase().includes(query.toLowerCase()));
- const ready=orders.filter(o=>o.status==='Prête');
- return <section className="staff-workspace"><div className="staff-nav">{[['Commandes','Commandes'],['Caisse','Caisse'],['Disponibilité','Disponibilité']].map(([id,label])=><button key={id} className={staffTab===id?'active':''} onClick={()=>setStaffTab(id)}>{id==='Commandes'?<ClipboardList size={17}/>:id==='Caisse'?<Wallet size={17}/>:<Utensils size={17}/ >}{label}</button>)}</div>
- {staffTab==='Disponibilité'?<section className="card manager-table"><h2>Disponibilité des plats</h2><p className="muted">Marquez immédiatement un plat épuisé pour le retirer du menu étudiant.</p><div className="table-scroll"><table><thead><tr><th>Plat</th><th>Prix</th><th>Disponibilité</th><th>Action</th></tr></thead><tbody>{products.filter(p=>p.published).map(p=><tr key={p.id}><td><b>{p.name}</b><small>{p.desc}</small></td><td>{money(p.price)}</td><td>{p.available?'Disponible':'Épuisé'}</td><td><button disabled={busy} className="secondary compact" onClick={()=>setAvailability(p,!p.available)}>{p.available?'Marquer épuisé':'Remettre disponible'}</button></td></tr>)}</tbody></table></div></section>:staffTab==='Commandes'?<><div className="staff-controls"><div className="staff-filters">{['Toutes','En attente','En préparation','Prête','Récupérée et payée','Annulée'].map(s=><button key={s} className={filter===s?'active':''} onClick={()=>setFilter(s)}>{s}</button>)}</div><label className="search staff-search"><Search size={17}/><input placeholder="Numéro ou nom…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div><div className="staff-grid"><section className="card staff-table"><div className="table-scroll"><table><thead><tr><th>Commande</th><th>Étudiant</th><th>Statut</th><th>Montant</th></tr></thead><tbody>{list.map(o=><tr key={o.id} className={chosen?.id===o.id?'chosen':''} onClick={()=>setSelected(o.id)}><td><b>#{o.displayId}</b><small>{o.time}</small></td><td>{o.student}</td><td><Status status={o.status}/></td><td>{money(o.total)}</td></tr>)}</tbody></table></div></section>{chosen&&<aside className="card staff-detail"><div className="between"><div><b className="detail-number">#{chosen.displayId}</b><h2>{chosen.student}</h2><small>Commandée à {chosen.time}</small></div><Status status={chosen.status}/></div><hr/><b>Détail des produits</b>{chosen.items.map(([id,n])=><div className="summary-row" key={id}><span>{n}× {products.find(p=>p.id===id)?.name||'Plat'}</span><b>{money((products.find(p=>p.id===id)?.price||0)*n)}</b></div>)}<div className="between staff-total"><b>Montant attendu</b><strong>{money(chosen.total)}</strong></div>{chosen.status==='Prête'&&<div className="countdown"><span>Délai de retrait</span><Timer seconds={chosen.remaining}/></div>}{statusCode[chosen.status]&&<button disabled={busy} className={`primary full ${chosen.status==='En préparation'?'teal-button':''}`} onClick={()=>changeStatus(chosen)}>{chosen.status==='En attente'?<><ChefHat size={17}/> Démarrer la préparation</>:chosen.status==='En préparation'?<><Bell size={17}/> Marquer comme prête (30 min)</>:<><Check size={17}/> Confirmer remise et paiement</>}</button>}</aside>}</div></>:<><div className="manager-title"><div><h1>Écran de caisse</h1><span>Confirmez la remise et le paiement en espèces.</span></div><div className="cash-total"><small>Ventes encaissées aujourd’hui</small><b>{money(orders.filter(o=>o.status==='Récupérée et payée').reduce((a,o)=>a+o.total,0))}</b></div></div><div className="cash-grid">{ready.length?ready.map(o=><article className="card cash-card" key={o.id}><div className="between"><div><b>#{o.displayId}</b><h2>{o.student}</h2></div><strong>{money(o.total)}</strong></div><p>{o.items.map(([id,n])=>`${n}× ${products.find(p=>p.id===id)?.name||'Plat'}`).join(' · ')}</p><button disabled={busy} className="primary full" onClick={()=>changeStatus(o)}>Confirmer remise et paiement ({money(o.total)})</button></article>):<div className="card empty-state">Aucune commande prête à encaisser.</div>}</div></>}</section>
-}
+  // Navigation & data states
+  const [studentTab, setStudentTab] = useState('Menu');
+  const [staffTab, setStaffTab] = useState('Commandes');
+  const [managerTab, setManagerTab] = useState('Activité');
 
-function ManagerPanel({orders,products,managerTab,setManagerTab,saveDish,toggleDish,busy,token,refreshOrders}){
- const[modal,setModal]=useState(false),[editing,setEditing]=useState(null),[form,setForm]=useState({name:'',description:'',category:'Sandwichs',price:1500,available:true});
- const[summary,setSummary]=useState(null),[team,setTeam]=useState([]),[teamForm,setTeamForm]=useState({name:'',email:'',password:'',role:'STAFF'}),[teamError,setTeamError]=useState(''),[teamBusy,setTeamBusy]=useState(false),[query,setQuery]=useState(''),[statusFilter,setStatusFilter]=useState('Toutes');
- useEffect(()=>{if(managerTab==='Activité'){const refresh=()=>apiRequest('/manager/summary',{token}).then(setSummary).catch(()=>setSummary(null));refresh();const timer=window.setInterval(refresh,30000);return()=>window.clearInterval(timer)}if(managerTab==='Équipe')apiRequest('/manager/users',{token}).then(setTeam).catch(e=>setTeamError(e.message))},[managerTab,token]);
- const states=['PENDING','PREPARING','READY','PAID','CANCELLED'];
- const labels={PENDING:'En attente',PREPARING:'En préparation',READY:'Prête',PAID:'Récupérée et payée',CANCELLED:'Annulée'};
- const dailyOrders=summary?.recentOrders||[];
- const managerOrders=orders.filter(o=>(statusFilter==='Toutes'||o.status===statusFilter)&&`${o.displayId} ${o.student}`.toLowerCase().includes(query.toLowerCase()));
- function open(p=null){setEditing(p);setForm(p?{name:p.name,description:p.desc,category:p.cat,price:p.price,available:p.available!==false}:{name:'',description:'',category:'Sandwichs',price:1500,available:true});setModal(true)}
- async function submit(e){e.preventDefault();await saveDish(form,editing?.id);setModal(false)}
- async function createTeam(e){e.preventDefault();setTeamBusy(true);setTeamError('');try{await apiRequest('/manager/users',{method:'POST',token,body:teamForm});setTeamForm({name:'',email:'',password:'',role:'STAFF'});setTeam(await apiRequest('/manager/users',{token}))}catch(e){setTeamError(e.message)}finally{setTeamBusy(false)}}
- async function updateTeam(user,patch){setTeamBusy(true);setTeamError('');try{await apiRequest(`/manager/users/${user.id}`,{method:'PATCH',token,body:patch});setTeam(await apiRequest('/manager/users',{token}))}catch(e){setTeamError(e.message)}finally{setTeamBusy(false)}}
- return <div className="manager-workspace"><div className="tabs">{['Activité','Commandes','Ventes & historique','Gestion des plats','Équipe'].map(t=><button key={t} className={managerTab===t?'tab-on':''} onClick={()=>setManagerTab(t)}>{t}</button>)}</div>
- {managerTab==='Activité'&&<><div className="manager-title"><div><h1>Rapport du jour</h1><span>{new Date().toLocaleDateString('fr-FR',{timeZone:'Africa/Brazzaville',dateStyle:'full'})} · Brazzaville</span></div><button className="secondary compact" onClick={()=>apiRequest('/manager/summary',{token}).then(setSummary).catch(()=>{})}>Actualiser</button></div><section className="stats"><Metric label="Ventes encaissées" value={money(summary?.todaySales)}/><Metric label="Commandes payées" value={summary?.paidOrders||0}/><Metric label="Commandes annulées" value={summary?.cancelledOrders||0}/><Metric label="Commandes aujourd’hui" value={dailyOrders.length}/></section><div className="manager-two"><section className="card manager-table"><h2>Plats les plus vendus</h2><div className="table-scroll"><table><thead><tr><th>Plat</th><th>Quantité</th><th>Ventes</th></tr></thead><tbody>{(summary?.topProducts||[]).map(p=><tr key={p.dishId}><td>{p.name}</td><td>{p.quantity}</td><td>{money(p.revenue)}</td></tr>)}</tbody></table></div>{!summary?.topProducts?.length&&<p className="muted">Aucune vente encaissée aujourd’hui.</p>}</section><section className="card manager-breakdown"><h2>Commandes du jour par statut</h2>{states.map(code=><div className="summary-row" key={code}><span>{labels[code]}</span><b>{summary?.statuses?.find(x=>x.status===code)?._count?._all||0}</b></div>)}</section></div><section className="card manager-table"><h2>Commandes récentes du jour</h2><OrderDetailsTable orders={dailyOrders} products={products}/></section></>}
- {managerTab==='Commandes'&&<section className="card manager-table"><div className="manager-title"><div><h1>Toutes les commandes</h1><span>Nom de l’étudiant, contenu détaillé, statut et montant.</span></div><button className="secondary compact" onClick={refreshOrders}>Actualiser</button></div><div className="staff-controls"><div className="staff-filters">{['Toutes','En attente','En préparation','Prête','Récupérée et payée','Annulée'].map(s=><button key={s} className={statusFilter===s?'active':''} onClick={()=>setStatusFilter(s)}>{s}</button>)}</div><label className="search staff-search"><Search size={17}/><input placeholder="Numéro ou nom de l’étudiant…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div><OrderDetailsTable orders={managerOrders} products={products}/></section>}
- {managerTab==='Ventes & historique'&&<section className="card manager-table"><h2>Historique récent des commandes encaissées</h2><OrderDetailsTable orders={orders.filter(o=>o.status==='Récupérée et payée').slice(0,300)} products={products}/></section>}
- {managerTab==='Gestion des plats'&&<><div className="manager-title"><div><h1>Menu & disponibilité</h1><span>Le personnel et le gérant peuvent signaler un plat épuisé.</span></div><button className="primary" onClick={()=>open()}>＋ Ajouter un plat</button></div><section className="card manager-table"><div className="table-scroll"><table><thead><tr><th>Plat</th><th>Prix</th><th>Publication</th><th>Disponibilité</th><th>Actions</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td><b>{p.name}</b><small>{p.desc}</small></td><td>{money(p.price)}</td><td>{p.published?'Publié':'Masqué'}</td><td>{p.available?'Disponible':'Épuisé'}</td><td><div className="manager-actions"><button disabled={busy} className="secondary compact" onClick={()=>toggleDish(p,'published')}>{p.published?'Masquer':'Publier'}</button><button disabled={busy} className="secondary compact" onClick={()=>toggleDish(p,'available')}>{p.available?'Épuisé':'Disponible'}</button><button className="secondary compact" onClick={()=>open(p)}>Modifier</button></div></td></tr>)}</tbody></table></div></section></>}
- {managerTab==='Équipe'&&<><div className="manager-title"><div><h1>Équipe & accès</h1><span>Les comptes du personnel sont créés par le gérant.</span></div></div>{teamError&&<p className="auth-error" role="alert">{teamError}</p>}<form className="card auth-form" onSubmit={createTeam}><h2>Créer un compte de travail</h2><label>Nom complet<input required maxLength="100" value={teamForm.name} onChange={e=>setTeamForm({...teamForm,name:e.target.value})}/></label><label>Adresse e-mail<input required type="email" maxLength="254" value={teamForm.email} onChange={e=>setTeamForm({...teamForm,email:e.target.value})}/></label><label>Mot de passe temporaire (8 caractères minimum)<input required type="password" minLength="8" maxLength="64" value={teamForm.password} onChange={e=>setTeamForm({...teamForm,password:e.target.value})}/></label><label>Rôle<select value={teamForm.role} onChange={e=>setTeamForm({...teamForm,role:e.target.value})}><option value="STAFF">Personnel</option><option value="MANAGER">Gérant</option></select></label><button className="primary" disabled={teamBusy}>Créer le compte</button><small>Remettez le mot de passe temporaire en privé au membre de l’équipe.</small></form><section className="card manager-table"><h2>Comptes du personnel et des gérants</h2><div className="table-scroll"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th>Action</th></tr></thead><tbody>{team.map(u=><tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td><select value={u.role} disabled={teamBusy} onChange={e=>updateTeam(u,{role:e.target.value})}><option value="STAFF">Personnel</option><option value="MANAGER">Gérant</option></select></td><td>{u.isActive?'Actif':'Désactivé'}</td><td><button className="secondary compact" disabled={teamBusy} onClick={()=>updateTeam(u,{isActive:!u.isActive})}>{u.isActive?'Désactiver':'Réactiver'}</button></td></tr>)}</tbody></table></div></section></>}
- {modal&&<div className="manager-modal-bg" onMouseDown={e=>e.target===e.currentTarget&&setModal(false)}><form className="manager-modal" onSubmit={submit}><div className="between"><h2>{editing?'Modifier le plat':'Nouveau plat'}</h2><button type="button" className="icon-btn" onClick={()=>setModal(false)}><X size={18}/></button></div><label>Nom du plat<input required maxLength="120" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Description<input value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><label>Catégorie<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Sandwichs</option><option>Plats</option><option>Boissons</option></select></label><label>Prix (FCFA)<input type="number" required min="100" step="50" value={form.price} onChange={e=>setForm({...form,price:Number(e.target.value)})}/></label><label><input type="checkbox" checked={form.available} onChange={e=>setForm({...form,available:e.target.checked})}/> Disponible à la commande</label><button disabled={busy} className="primary full">Enregistrer le plat</button></form></div>}</div>
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
+
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+
+  const [cart, setCart] = useState({});
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+  const [toast, setToast] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  const orderKeyRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  const say = useCallback(message => {
+    setToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const token = auth?.token;
+  const role = auth?.user?.role;
+
+  const loadProducts = useCallback(async (currentToken, currentRole) => {
+    setProductsLoading(true);
+    setProductsError('');
+    try {
+      const endpoint =
+        currentRole === 'MANAGER'
+          ? '/manager/dishes'
+          : currentRole === 'STAFF'
+          ? '/staff/dishes'
+          : '/dishes';
+      const data = await apiRequest(endpoint, { token: currentToken });
+      setProducts(data.map(normalizedDish));
+    } catch (e) {
+      setProductsError(e.message || 'Impossible de charger les plats.');
+      throw e;
+    } finally {
+      setProductsLoading(false);
+    }
+  }, []);
+
+  const loadOrders = useCallback(
+    async currentToken => {
+      setOrdersLoading(true);
+      setOrdersError('');
+      try {
+        const data = await apiRequest('/orders', { token: currentToken });
+        setOrders(prev => {
+          const previous = new Map(prev.map(o => [o.id, o.status]));
+          const ready = data.filter(
+            o =>
+              o.status === 'READY' &&
+              previous.get(o.id) &&
+              previous.get(o.id) !== STATUS_LABEL[o.status]
+          );
+          if (ready.length) {
+            say(
+              ready.length === 1
+                ? `Ta commande #C-${String(ready[0].number).padStart(
+                    3,
+                    '0'
+                  )} est prête au comptoir.`
+                : `${ready.length} commandes sont prêtes au comptoir.`
+            );
+          }
+          return data.map(normalizedOrder);
+        });
+      } catch (e) {
+        setOrdersError(e.message || 'Impossible de charger les commandes.');
+        throw e;
+      } finally {
+        setOrdersLoading(false);
+      }
+    },
+    [say]
+  );
+
+  useEffect(() => {
+    loadProducts(token, role).catch(() => {});
+  }, [loadProducts, token, role]);
+
+  useEffect(() => {
+    const onlineNow = () => setOnline(true);
+    const offlineNow = () => setOnline(false);
+    window.addEventListener('online', onlineNow);
+    window.addEventListener('offline', offlineNow);
+    setOnline(navigator.onLine);
+    return () => {
+      window.removeEventListener('online', onlineNow);
+      window.removeEventListener('offline', offlineNow);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      role === 'STUDENT' &&
+      new URLSearchParams(window.location.search).get('view') === 'orders'
+    ) {
+      setStudentTab('Commandes');
+    }
+  }, [role]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const verificationToken = params.get('verify');
+    const passwordToken = params.get('reset');
+    if (verificationToken || passwordToken) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    if (passwordToken) {
+      setResetToken(passwordToken);
+      sessionStorage.removeItem('cantine-auth');
+      setAuth(null);
+      setAuthError('');
+      setAuthSuccess('');
+      return;
+    }
+    if (!verificationToken) return;
+    apiRequest('/auth/verify-email', {
+      method: 'POST',
+      body: { token: verificationToken }
+    })
+      .then(result => {
+        setAuthSuccess(
+          result.message ||
+            'Adresse e-mail confirmée. Tu peux maintenant te connecter.'
+        );
+        setAuthError('');
+        setRegister(false);
+        setPendingVerification(false);
+      })
+      .catch(err => {
+        setAuthError(err.message || 'Lien invalide ou expiré.');
+        setAuthSuccess('');
+        setShowResend(true);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let alive = true;
+    apiRequest('/me', { token })
+      .then(user => {
+        if (alive) {
+          const next = { token, user };
+          setAuth(next);
+          sessionStorage.setItem('cantine-auth', JSON.stringify(next));
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          sessionStorage.removeItem('cantine-auth');
+          setAuth(null);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let alive = true;
+    const refresh = () => {
+      loadOrders(token).catch(() => {
+        if (!alive) return;
+      });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [token, loadOrders]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setOrders(os =>
+        os.map(o =>
+          o.status === 'Prête' && o.remaining !== null
+            ? { ...o, remaining: Math.max(0, o.remaining - 1) }
+            : o
+        )
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const ownOrders = useMemo(
+    () => orders.filter(o => role !== 'STUDENT' || o.studentId === auth?.user?.id),
+    [orders, role, auth?.user?.id]
+  );
+
+  function addCart(id, delta = 1) {
+    orderKeyRef.current = null;
+    setConfirmation(null);
+    setCart(c => {
+      const next = { ...c };
+      const count = Math.max(0, (next[id] || 0) + delta);
+      if (count) next[id] = count;
+      else delete next[id];
+      return next;
+    });
+    if (delta > 0) {
+      const dish = products.find(p => p.id === id);
+      if (dish) say(`${dish.name} ajouté au panier.`);
+    }
+  }
+
+  async function authenticate(e) {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    setShowResend(false);
+    try {
+      const wasRegister = register;
+      const data = wasRegister
+        ? await apiRequest('/auth/register', {
+            method: 'POST',
+            body: { name: fullName.trim(), email: email.trim(), password }
+          })
+        : await apiRequest('/auth/login', {
+            method: 'POST',
+            body: { email: email.trim(), password }
+          });
+
+      if (wasRegister) {
+        setPendingVerification(true);
+        setRegister(false);
+        setPassword('');
+        setAuthSuccess(
+          data.message ||
+            'Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse avant de te connecter.'
+        );
+        return;
+      }
+
+      if (!data?.token || !data?.user?.role) {
+        throw new Error('La réponse de connexion est incomplète. Réessaie.');
+      }
+      if (!['STUDENT', 'STAFF', 'MANAGER'].includes(data.user.role)) {
+        throw new Error(
+          'Ce compte n’a pas de profil autorisé. Contacte le responsable de la cantine.'
+        );
+      }
+
+      const next = { token: data.token, user: data.user };
+      sessionStorage.setItem('cantine-auth', JSON.stringify(next));
+      setAuth(next);
+      setPassword('');
+      say(`Bienvenue, ${data.user.name || data.user.email}.`);
+    } catch (err) {
+      const m = err.message || '';
+      const friendly = m.includes('Identifiants incorrects')
+        ? 'Adresse e-mail ou mot de passe incorrect. Vérifie tes informations et réessaie.'
+        : m.includes('déjà ce courriel')
+        ? 'Cette adresse e-mail est déjà associée à un compte. Connecte-toi ou utilise une autre adresse.'
+        : m.includes('non confirmée')
+        ? 'Confirme d’abord ton adresse avec le lien reçu par e-mail.'
+        : m.includes('8 caractères')
+        ? 'Choisis un mot de passe d’au moins 8 caractères.'
+        : m.includes('Failed to fetch') || m.includes('fetch')
+        ? 'Connexion momentanément indisponible. Vérifie que le serveur fonctionne, puis réessaie.'
+        : m;
+      setAuthError(friendly || 'Une erreur est survenue. Réessaie dans un instant.');
+      if (m.includes('non confirmée')) setShowResend(true);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function requestPasswordReset(e) {
+    e.preventDefault();
+    setResetBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const result = await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: { email: email.trim() }
+      });
+      setForgotSent(true);
+      setAuthSuccess(
+        result.message ||
+          'Si un compte actif et vérifié utilise cette adresse, un lien a été envoyé.'
+      );
+    } catch (err) {
+      setAuthError(
+        err.message ||
+          'Demande momentanément indisponible. Réessaie plus tard.'
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
+  async function submitPasswordReset(e) {
+    e.preventDefault();
+    setResetBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    if (resetPassword !== resetConfirm) {
+      setAuthError('Les deux mots de passe ne correspondent pas.');
+      setResetBusy(false);
+      return;
+    }
+    try {
+      const result = await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: {
+          token: resetToken,
+          password: resetPassword,
+          confirmPassword: resetConfirm
+        }
+      });
+      setResetToken('');
+      setResetPassword('');
+      setResetConfirm('');
+      setForgotMode(false);
+      setForgotSent(false);
+      setPassword('');
+      setAuthSuccess(
+        result.message ||
+          'Mot de passe modifié. Connecte-toi avec le nouveau mot de passe.'
+      );
+    } catch (err) {
+      setAuthError(
+        err.message ||
+          'Lien invalide ou expiré. Demande une nouvelle réinitialisation.'
+      );
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
+  async function resendVerification() {
+    setResendBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const result = await apiRequest('/auth/resend-verification', {
+        method: 'POST',
+        body: { email: email.trim(), password }
+      });
+      setAuthSuccess(
+        result.message ||
+          'Si le compte est admissible, un nouveau lien a été envoyé.'
+      );
+      setShowResend(false);
+    } catch (err) {
+      setAuthError(
+        err.message || 'Envoi impossible pour le moment. Réessaie plus tard.'
+      );
+    } finally {
+      setResendBusy(false);
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem('cantine-auth');
+    setAuth(null);
+    setOrders([]);
+    setCart({});
+    setConfirmation(null);
+    setStudentTab('Menu');
+    setStaffTab('Commandes');
+    setManagerTab('Activité');
+    say('Déconnexion effectuée.');
+  }
+
+  async function placeOrder() {
+    if (!online) {
+      say('Pas de connexion Internet. Ta commande n’a pas été envoyée.');
+      return;
+    }
+    const items = Object.entries(cart)
+      .filter(([, n]) => n > 0)
+      .map(([dishId, quantity]) => ({ dishId, quantity }));
+    if (!items.length) {
+      say('Ton panier est vide.');
+      return;
+    }
+
+    if (!orderKeyRef.current) {
+      if (crypto.randomUUID) {
+        orderKeyRef.current = crypto.randomUUID();
+      } else {
+        const b = crypto.getRandomValues(new Uint8Array(16));
+        const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+        orderKeyRef.current = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(
+          13,
+          16
+        )}-a${h.slice(17, 20)}-${h.slice(20)}`;
+      }
+    }
+
+    setBusy(true);
+    try {
+      const order = await apiRequest('/orders', {
+        method: 'POST',
+        token,
+        body: { idempotencyKey: orderKeyRef.current, items }
+      });
+      orderKeyRef.current = null;
+      const clean = normalizedOrder(order);
+      setCart({});
+      setConfirmation(clean);
+      await loadOrders(token).catch(() => {});
+      say(`Commande #${clean.displayId} enregistrée.`);
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelOrder(order) {
+    if (!online) {
+      say('Connexion Internet requise pour annuler.');
+      return false;
+    }
+    setBusy(true);
+    try {
+      await apiRequest(`/orders/${order.id}/cancel`, {
+        method: 'POST',
+        token,
+        body: {}
+      });
+      await loadOrders(token).catch(() => {});
+      say(`Commande #${order.displayId} annulée.`);
+      return true;
+    } catch (e) {
+      say(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeStatus(order) {
+    const target = NEXT_ORDER_STATUS[order.status];
+    if (!target) {
+      say('Cette commande ne peut plus changer de statut.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiRequest(`/orders/${order.id}/status`, {
+        method: 'PATCH',
+        token,
+        body: { status: target }
+      });
+      await loadOrders(token).catch(() => {});
+      say(
+        target === 'READY'
+          ? 'Commande prête : délai de 30 minutes démarré.'
+          : target === 'PREPARING'
+          ? 'Préparation démarrée.'
+          : 'Remise et paiement confirmés.'
+      );
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDish(dish, id, { imageFile, removeImage = false } = {}) {
+    setBusy(true);
+    let uploadedPath = null;
+    try {
+      const payload = { ...dish };
+      if (imageFile) {
+        const upload = await apiRequest('/dishes/image-upload-url', {
+          method: 'POST',
+          token,
+          body: { contentType: imageFile.type, size: imageFile.size }
+        });
+        uploadedPath = upload.path;
+        const response = await fetch(upload.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': imageFile.type },
+          body: imageFile
+        });
+        if (!response.ok) {
+          throw new Error('Le téléversement de l’image a échoué. Réessaie.');
+        }
+        payload.imagePath = uploadedPath;
+      } else if (removeImage) {
+        payload.removeImage = true;
+      }
+
+      const result = id
+        ? await apiRequest(`/dishes/${id}`, {
+            method: 'PATCH',
+            token,
+            body: payload
+          })
+        : await apiRequest('/dishes', {
+            method: 'POST',
+            token,
+            body: payload
+          });
+      uploadedPath = null;
+
+      try {
+        await loadProducts(token, role);
+      } catch {
+        say(
+          'Le plat est enregistré, mais la liste n’a pas pu être actualisée. Recharge la page.'
+        );
+        return true;
+      }
+
+      say(
+        result.imageCleanupPending
+          ? 'Plat enregistré, mais l’ancienne image n’a pas pu être supprimée.'
+          : id
+          ? 'Plat modifié.'
+          : 'Plat ajouté.'
+      );
+      return true;
+    } catch (e) {
+      if (uploadedPath) {
+        try {
+          const cleanup = await apiRequest('/dishes/image-upload', {
+            method: 'DELETE',
+            token,
+            body: { path: uploadedPath }
+          });
+          if (cleanup.inUse) {
+            uploadedPath = null;
+            try {
+              await loadProducts(token, role);
+            } catch {}
+            say(
+              'Le plat semble enregistré, mais la réponse a été interrompue. Vérifie la liste des plats.'
+            );
+            return true;
+          }
+        } catch {
+          say(
+            `${e.message} Le nettoyage de l’image temporaire a échoué.`
+          );
+          return false;
+        }
+      }
+      say(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleDish(d, field = 'published') {
+    setBusy(true);
+    try {
+      await apiRequest(`/dishes/${d.id}`, {
+        method: 'PATCH',
+        token,
+        body: { [field]: !d[field] }
+      });
+      await loadProducts(token, role);
+      say(
+        field === 'available'
+          ? d.available
+            ? 'Plat marqué épuisé.'
+            : 'Plat de nouveau disponible.'
+          : d.published
+          ? 'Plat masqué.'
+          : 'Plat publié.'
+      );
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setAvailability(d, available) {
+    setBusy(true);
+    try {
+      await apiRequest(`/staff/dishes/${d.id}/availability`, {
+        method: 'PATCH',
+        token,
+        body: { available }
+      });
+      await loadProducts(token, role);
+      say(available ? 'Plat remis disponible.' : 'Plat marqué épuisé.');
+    } catch (e) {
+      say(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestNotif() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      say('Les notifications ne sont pas prises en charge par ce navigateur.');
+      return;
+    }
+    if (!VAPID_PUBLIC_KEY) {
+      say(
+        'Les notifications Push ne sont pas encore configurées par la cantine. Tu peux suivre la commande dans l’onglet Commandes.'
+      );
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        say(
+          permission === 'denied'
+            ? 'Permission refusée dans les réglages du navigateur.'
+            : 'Permission non définie.'
+        );
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: vapidBytes(VAPID_PUBLIC_KEY)
+        });
+      }
+      await apiRequest('/push/subscribe', {
+        method: 'POST',
+        token,
+        body: { subscription }
+      });
+      say('Notifications de retrait activées sur cet appareil.');
+    } catch (e) {
+      say(`Activation des notifications impossible : ${e.message}`);
+    }
+  }
+
+  const toastNode = toast ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-[84px] lg:bottom-lg left-page-mobile right-page-mobile lg:left-auto lg:right-lg lg:max-w-md z-40 p-md rounded-lg bg-inverse-surface text-inverse-on-surface shadow-lg flex items-center justify-between gap-sm"
+    >
+      <div className="flex items-center gap-sm min-w-0">
+        <Icon
+          name="info"
+          className="text-[20px] text-on-primary-container shrink-0"
+        />
+        <span className="font-body text-body-md">{toast}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => setToast('')}
+        aria-label="Fermer la notification"
+        className="w-[36px] h-[36px] rounded-full flex items-center justify-center text-inverse-on-surface hover:bg-on-surface/20 shrink-0"
+      >
+        <Icon name="close" className="text-[18px]" />
+      </button>
+    </div>
+  ) : null;
+
+  if (!auth) {
+    return (
+      <>
+        <AuthView
+          products={products}
+          online={online}
+          register={register}
+          setRegister={setRegister}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          fullName={fullName}
+          setFullName={setFullName}
+          authBusy={authBusy}
+          authError={authError}
+          authSuccess={authSuccess}
+          setAuthError={setAuthError}
+          setAuthSuccess={setAuthSuccess}
+          pendingVerification={pendingVerification}
+          setPendingVerification={setPendingVerification}
+          showResend={showResend}
+          setShowResend={setShowResend}
+          resendBusy={resendBusy}
+          forgotMode={forgotMode}
+          setForgotMode={setForgotMode}
+          forgotSent={forgotSent}
+          setForgotSent={setForgotSent}
+          resetToken={resetToken}
+          setResetToken={setResetToken}
+          resetPassword={resetPassword}
+          setResetPassword={setResetPassword}
+          resetConfirm={resetConfirm}
+          setResetConfirm={setResetConfirm}
+          resetBusy={resetBusy}
+          onAuthenticate={authenticate}
+          onRequestPasswordReset={requestPasswordReset}
+          onSubmitPasswordReset={submitPasswordReset}
+          onResendVerification={resendVerification}
+        />
+        {toastNode}
+      </>
+    );
+  }
+
+  const displayName = auth.user.name || auth.user.email;
+
+  return (
+    <>
+      {role === 'STUDENT' && (
+        <StudentView
+          displayName={displayName}
+          online={online}
+          onLogout={logout}
+          studentTab={studentTab}
+          setStudentTab={setStudentTab}
+          products={products}
+          productsLoading={productsLoading}
+          productsError={productsError}
+          onRetryProducts={() => loadProducts(token, role).catch(() => {})}
+          orders={ownOrders}
+          ordersLoading={ordersLoading}
+          ordersError={ordersError}
+          onRetryOrders={() => loadOrders(token).catch(() => {})}
+          cart={cart}
+          onAddCart={addCart}
+          onPlaceOrder={placeOrder}
+          onCancelOrder={cancelOrder}
+          onRequestNotif={requestNotif}
+          confirmation={confirmation}
+          setConfirmation={setConfirmation}
+          busy={busy}
+        />
+      )}
+
+      {role === 'STAFF' && (
+        <StaffView
+          displayName={displayName}
+          online={online}
+          onLogout={logout}
+          staffTab={staffTab}
+          setStaffTab={setStaffTab}
+          orders={orders}
+          ordersLoading={ordersLoading}
+          ordersError={ordersError}
+          onRetryOrders={() => loadOrders(token).catch(() => {})}
+          products={products}
+          productsLoading={productsLoading}
+          productsError={productsError}
+          onRetryProducts={() => loadProducts(token, role).catch(() => {})}
+          selectedOrderId={selectedOrderId}
+          setSelectedOrderId={setSelectedOrderId}
+          onChangeStatus={changeStatus}
+          onSetAvailability={setAvailability}
+          busy={busy}
+        />
+      )}
+
+      {role === 'MANAGER' && (
+        <ManagerView
+          displayName={displayName}
+          online={online}
+          onLogout={logout}
+          token={token}
+          managerTab={managerTab}
+          setManagerTab={setManagerTab}
+          orders={orders}
+          products={products}
+          productsLoading={productsLoading}
+          productsError={productsError}
+          onRetryProducts={() => loadProducts(token, role).catch(() => {})}
+          onSaveDish={saveDish}
+          onToggleDish={toggleDish}
+          onRefreshOrders={() => loadOrders(token).catch(() => {})}
+          busy={busy}
+        />
+      )}
+
+      {!['STUDENT', 'STAFF', 'MANAGER'].includes(role) && (
+        <main className="min-h-screen bg-surface flex items-center justify-center p-md">
+          <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-card flex flex-col gap-md text-center">
+            <h1 className="font-headline text-headline-sm text-on-surface">
+              Profil non reconnu
+            </h1>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Ce compte n’a pas d’espace attribué. Contacte le responsable de la
+              cantine.
+            </p>
+            <button
+              type="button"
+              onClick={logout}
+              className="min-h-[44px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-md"
+            >
+              Déconnexion
+            </button>
+          </div>
+        </main>
+      )}
+
+      {toastNode}
+    </>
+  );
 }
-function OrderDetailsTable({orders,products=[]}){return <div className="table-scroll"><table><thead><tr><th>Heure</th><th>N° commande</th><th>Étudiant</th><th>Détail des plats</th><th>Statut</th><th>Total</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{new Date(o.createdAt).toLocaleTimeString('fr-FR',{timeZone:'Africa/Brazzaville',hour:'2-digit',minute:'2-digit'})}</td><td><b>#{o.displayId||`C-${String(o.number).padStart(3,'0')}`}</b></td><td>{o.studentName||o.student?.name||'—'}</td><td>{(o.items||[]).map(i=>{const quantity=Array.isArray(i)?i[1]:i.quantity;const dish=Array.isArray(i)?products.find(p=>p.id===i[0]):i.dish;const unitPrice=Array.isArray(i)?(dish?.price||0):i.unitPrice;return `${quantity}× ${dish?.name||'Plat'} (${money(unitPrice*quantity)})`}).join(' · ')}</td><td><Status status={statusLabel[o.status]||o.status}/></td><td>{money(o.total)}</td></tr>)}</tbody></table>{!orders.length&&<p className="muted">Aucune commande à afficher.</p>}</div>}

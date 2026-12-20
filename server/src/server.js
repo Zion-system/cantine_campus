@@ -9,6 +9,14 @@ import webpush from 'web-push';
 import { PrismaClient } from '@prisma/client';
 import cron from 'node-cron';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createDishImageSignedUpload,
+  deleteDishImage,
+  DishImageStorageError,
+  getPublicDishImageUrl,
+  verifyUploadedDishImage
+} from './dish-image-storage.js';
+import { isValidDishImagePath } from './dish-image-validation.js';
 
 const app = express();
 const isVercel = Boolean(process.env.VERCEL);
@@ -36,6 +44,22 @@ app.use(cors({
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 const fail = (res, status, error) => res.status(status).json({ error });
+const publicDish = dish => {
+  const { imagePath, ...fields } = dish;
+  return { ...fields, imageUrl: getPublicDishImageUrl(imagePath) };
+};
+function respondDishImageError(res, error) {
+  const responses = {
+    STORAGE_NOT_CONFIGURED: [503, 'Le stockage des images n’est pas configuré côté serveur.'],
+    INVALID_IMAGE: [400, 'Image invalide. Choisis un fichier JPEG, PNG ou WebP de 5 Mo maximum.'],
+    UPLOAD_NOT_FOUND: [400, 'Le téléversement de l’image est introuvable ou incomplet.'],
+    STORAGE_UNAVAILABLE: [502, 'Le stockage des images est temporairement indisponible.']
+  };
+  const response = error instanceof DishImageStorageError ? responses[error.code] : null;
+  if (!response) return false;
+  fail(res, response[0], response[1]);
+  return true;
+}
 const tokenFor = user => jwt.sign({ sub: user.id, role: user.role, ver: user.tokenVersion || 0 }, JWT_SECRET, { expiresIn: '8h', issuer: 'cantine-campus' });
 async function auth(req, res, next) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
@@ -190,28 +214,127 @@ app.get('/api/me', auth, async (req, res) => {
   const user = await db.user.findUnique({ where: { id: req.auth.sub } });
   if (!user) return fail(res, 401, 'Compte introuvable.'); res.json(cleanUser(user));
 });
-app.get('/api/dishes', async (_req, res) => res.json(await db.dish.findMany({ where: { published: true, available: true }, orderBy: { name: 'asc' } })));
-app.get('/api/manager/dishes', auth, roles('MANAGER'), async (_req, res) => res.json(await db.dish.findMany({ orderBy: { name: 'asc' } })));
-app.get('/api/staff/dishes', auth, roles('STAFF','MANAGER'), async (_req, res) => res.json(await db.dish.findMany({ where: { published: true }, orderBy: { name: 'asc' } })));
+app.get('/api/dishes', async (_req, res) => {
+  try {
+    const dishes = await db.dish.findMany({ where: { published: true, available: true }, orderBy: { name: 'asc' } });
+    res.json(dishes.map(publicDish));
+  } catch (error) {
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de charger les plats.');
+  }
+});
+app.get('/api/manager/dishes', auth, roles('MANAGER'), async (_req, res) => {
+  try {
+    const dishes = await db.dish.findMany({ orderBy: { name: 'asc' } });
+    res.json(dishes.map(publicDish));
+  } catch (error) {
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de charger les plats.');
+  }
+});
+app.get('/api/staff/dishes', auth, roles('STAFF','MANAGER'), async (_req, res) => {
+  try {
+    const dishes = await db.dish.findMany({ where: { published: true }, orderBy: { name: 'asc' } });
+    res.json(dishes.map(publicDish));
+  } catch (error) {
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de charger les plats.');
+  }
+});
+app.post('/api/dishes/image-upload-url', auth, roles('MANAGER'), async (req, res) => {
+  try {
+    res.json(await createDishImageSignedUpload(req.body?.contentType, req.body?.size));
+  } catch (error) {
+    if (!respondDishImageError(res, error)) fail(res, 502, 'Impossible de préparer le téléversement de l’image.');
+  }
+});
+app.delete('/api/dishes/image-upload', auth, roles('MANAGER'), async (req, res) => {
+  const { path } = req.body || {};
+  if (!isValidDishImagePath(path)) return fail(res, 400, 'Référence d’image invalide.');
+  try {
+    const reference = await db.dish.findFirst({ where: { imagePath: path }, select: { id: true } });
+    if (reference) return res.json({ removed: false, inUse: true });
+    await deleteDishImage(path);
+    res.json({ removed: true, inUse: false });
+  } catch (error) {
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de supprimer cette image.');
+  }
+});
 app.post('/api/dishes', auth, roles('MANAGER'), async (req, res) => {
-  const { name, description = '', category, price, available = true } = req.body || {};
+  const { name, description = '', category, price, available = true, imagePath } = req.body || {};
   if (!validText(name, 120) || !validText(category, 40) || !Number.isSafeInteger(price) || price < 100 || typeof available !== 'boolean') return fail(res, 400, 'Données du plat invalides.');
-  res.status(201).json(await db.dish.create({ data: { name: name.trim(), description: String(description).slice(0, 500), category, price, available } }));
+  if (imagePath !== undefined && !isValidDishImagePath(imagePath)) return fail(res, 400, 'Référence d’image invalide.');
+  try {
+    if (imagePath) {
+      const reference = await db.dish.findFirst({ where: { imagePath }, select: { id: true } });
+      if (reference) return fail(res, 409, 'Cette image est déjà associée à un plat.');
+      await verifyUploadedDishImage(imagePath);
+    }
+    const dish = await db.dish.create({
+      data: {
+        name: name.trim(),
+        description: String(description).slice(0, 500),
+        category,
+        price,
+        available,
+        ...(imagePath ? { imagePath } : {})
+      }
+    });
+    res.status(201).json(publicDish(dish));
+  } catch (error) {
+    if (error?.code === 'P2002') return fail(res, 409, 'Cette image est déjà associée à un plat.');
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de créer le plat.');
+  }
 });
 app.patch('/api/dishes/:id', auth, roles('MANAGER'), async (req, res) => {
-  const { name, description, category, price, published, available } = req.body || {}; const data = {};
+  const body = req.body || {};
+  const { name, description, category, price, published, available, imagePath, removeImage } = body;
+  const imagePathProvided = Object.prototype.hasOwnProperty.call(body, 'imagePath');
+  const data = {};
   if (name !== undefined) { if (!validText(name, 120)) return fail(res, 400, 'Nom invalide.'); data.name = name.trim(); }
   if (description !== undefined) data.description = String(description).slice(0, 500);
   if (category !== undefined) { if (!validText(category, 40)) return fail(res, 400, 'Catégorie invalide.'); data.category = category; }
   if (price !== undefined) { if (!Number.isSafeInteger(price) || price < 100) return fail(res, 400, 'Prix invalide.'); data.price = price; }
   if (published !== undefined) { if (typeof published !== 'boolean') return fail(res, 400, 'État de publication invalide.'); data.published = published; }
   if (available !== undefined) { if (typeof available !== 'boolean') return fail(res, 400, 'Disponibilité invalide.'); data.available = available; }
-  try { res.json(await db.dish.update({ where: { id: req.params.id }, data })); } catch { fail(res, 404, 'Plat introuvable.'); }
+  if (removeImage !== undefined && typeof removeImage !== 'boolean') return fail(res, 400, 'Action sur l’image invalide.');
+  if (removeImage && imagePathProvided) return fail(res, 400, 'Choisis soit une image, soit son retrait.');
+  if (imagePathProvided && imagePath !== null && !isValidDishImagePath(imagePath)) return fail(res, 400, 'Référence d’image invalide.');
+  try {
+    const current = await db.dish.findUnique({ where: { id: req.params.id } });
+    if (!current) return fail(res, 404, 'Plat introuvable.');
+
+    if (imagePathProvided && imagePath !== current.imagePath && imagePath) {
+      const reference = await db.dish.findFirst({
+        where: { imagePath, id: { not: current.id } },
+        select: { id: true }
+      });
+      if (reference) return fail(res, 409, 'Cette image est déjà associée à un plat.');
+      await verifyUploadedDishImage(imagePath);
+      data.imagePath = imagePath;
+    } else if (imagePathProvided && imagePath === null) {
+      data.imagePath = null;
+    }
+    if (removeImage) data.imagePath = null;
+
+    if (!Object.keys(data).length) return res.json(publicDish(current));
+    const updated = await db.dish.update({ where: { id: current.id }, data });
+    let imageCleanupPending = false;
+    if (current.imagePath && current.imagePath !== updated.imagePath) {
+      try {
+        await deleteDishImage(current.imagePath);
+      } catch {
+        imageCleanupPending = true;
+      }
+    }
+    res.json({ ...publicDish(updated), ...(imageCleanupPending ? { imageCleanupPending: true } : {}) });
+  } catch (error) {
+    if (error?.code === 'P2025') return fail(res, 404, 'Plat introuvable.');
+    if (error?.code === 'P2002') return fail(res, 409, 'Cette image est déjà associée à un plat.');
+    if (!respondDishImageError(res, error)) fail(res, 500, 'Impossible de modifier le plat.');
+  }
 });
 app.patch('/api/staff/dishes/:id/availability', auth, roles('STAFF','MANAGER'), async (req, res) => {
   const { available } = req.body || {};
   if (typeof available !== 'boolean') return fail(res, 400, 'Disponibilité invalide.');
-  try { res.json(await db.dish.update({ where: { id: req.params.id }, data: { available } })); }
+  try { res.json(publicDish(await db.dish.update({ where: { id: req.params.id }, data: { available } }))); }
   catch { fail(res, 404, 'Plat introuvable.'); }
 });
 app.get('/api/orders', auth, async (req, res) => {

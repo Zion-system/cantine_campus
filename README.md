@@ -42,3 +42,9 @@ Ne jamais committer ou partager `server/.env`.
 ## Architecture
 
 `client/` : React + Vite, Tailwind CSS, DaisyUI, Vite PWA Plugin. `server/` : Express, Prisma, PostgreSQL, Web Push et node-cron. Pour la production : front Vercel/Netlify, API et PostgreSQL sur hébergement Node compatible, HTTPS, secrets d’environnement, sauvegardes, migrations supervisées et surveillance.
+
+## Images des plats (Supabase Storage)
+
+Les images sont téléversées directement depuis le navigateur vers le bucket public `dish-images`; l’API émet une URL de téléversement signée et vérifie le fichier avant de l’associer au plat. Configure le bucket avec une limite de 5 Mo et les seuls types MIME `image/jpeg`, `image/png` et `image/webp`.
+
+L’API nécessite `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` dans son environnement serveur. La clé de service ne doit jamais être exposée au client. La migration Prisma ajoute `Dish.imagePath` de façon nullable afin de conserver les plats et leurs images existants; elle doit être appliquée séparément avant d’utiliser la nouvelle version.

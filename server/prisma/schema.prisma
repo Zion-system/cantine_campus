@@ -62,6 +62,7 @@ model Dish {
   published   Boolean     @default(true)
   available   Boolean     @default(true)
   createdAt   DateTime    @default(now())
+  imagePath   String?     @unique
   orderItems  OrderItem[]
 }
 
