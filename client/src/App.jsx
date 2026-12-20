@@ -6,6 +6,10 @@ import StudentView from './components/StudentView.jsx';
 import { Icon } from './components/UiPrimitives.jsx';
 import { apiRequest } from './lib/api.js';
 import {
+  formatStorageUploadError,
+  readStorageUploadError
+} from './lib/storage-upload-error.js';
+import {
   NEXT_ORDER_STATUS,
   normalizedDish,
   normalizedOrder,
@@ -548,7 +552,8 @@ export default function App() {
           body: imageFile
         });
         if (!response.ok) {
-          throw new Error('Le téléversement de l’image a échoué. Réessaie.');
+          const storageError = await readStorageUploadError(response);
+          throw new Error(formatStorageUploadError(storageError));
         }
         payload.imagePath = uploadedPath;
       } else if (removeImage) {
