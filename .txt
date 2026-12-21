@@ -1,0 +1,4 @@
+VITE_SUPABASE_URL=https://woilfjokjmttwnicotbp.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndvaWxmam9ram10dHduaWNvdGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2ODE2NDMsImV4cCI6MjExMzI1NzY0M30.mwpLZfTrHdSqQcfH24tQvwMdrzQOQwhLxc9hwD89kmw
+#DATABASE_URL="postgresql://cantine_dev:N712005%40J712005%40@localhost:5432/cantine_campus?schema=public"
+PORT=4000

@@ -1,0 +1,429 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accès &amp; Compte — Cantine Campus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#003B28',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#14533C',
+        'on-primary-container': '#E2F7EC',
+        'secondary': '#9E4300',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE6',
+        'on-secondary-container': '#552100',
+        'tertiary': '#552221',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFEDEB',
+        'on-tertiary-container': '#380C0C',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#14533C',
+        'on-success': '#FFFFFF',
+        'success-container': '#D7F3E4',
+        'on-success-container': '#002115',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#422006',
+        'info': '#0F5257',
+        'on-info': '#FFFFFF',
+        'info-container': '#D7F0F2',
+        'on-info-container': '#062A2D',
+        'background': '#FBF9F5',
+        'on-background': '#1B1C1A',
+        'surface': '#FBF9F5',
+        'surface-dim': '#EAE8E4',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3EF',
+        'surface-container': '#EFEEEA',
+        'surface-container-high': '#E4E2DE',
+        'on-surface': '#1B1C1A',
+        'on-surface-variant': '#404943',
+        'outline': '#57605B',
+        'outline-variant': '#C8C6C3',
+        'inverse-surface': '#30312E',
+        'inverse-on-surface': '#F2F0ED',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        'page-mobile': '16px',
+        'page-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Radio Canada Big"', 'sans-serif'],
+        'headline': ['"Radio Canada Big"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- En-tête minimaliste -->
+  <header class="w-full px-page-mobile pt-lg pb-md flex items-center justify-between">
+    <div class="flex items-center gap-sm">
+      <div class="w-[40px] h-[40px] rounded-md bg-primary text-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">restaurant</span>
+      </div>
+      <div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface block">Cantine Campus</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Brazzaville</span>
+      </div>
+    </div>
+    <a href="../espace-etudiant-mobile/EspaceEtudiantMobile.html" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-low text-primary font-body text-label-sm hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <span data-design-text-token="label-sm">Aperçu menu</span>
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+    </a>
+  </header>
+
+  <main class="flex-1 w-full px-page-mobile pb-xl flex flex-col gap-md">
+
+    <!-- Barre de simulation d'états (prototype) -->
+    <div class="bg-surface-container-low border border-outline-variant rounded-md p-sm flex flex-col gap-xs">
+      <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">États du prototype :</span>
+      <div class="flex flex-wrap gap-xs">
+        <button type="button" onclick="setAuthState(&#39;normal&#39;)" class="state-chip px-sm py-xs rounded-full bg-primary text-on-primary font-body text-label-sm">Normal</button>
+        <button type="button" onclick="setAuthState(&#39;loading&#39;)" class="state-chip px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Chargement</button>
+        <button type="button" onclick="setAuthState(&#39;bad-creds&#39;)" class="state-chip px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Identifiants invalides</button>
+        <button type="button" onclick="setAuthState(&#39;email-used&#39;)" class="state-chip px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">E-mail utilisé</button>
+        <button type="button" onclick="setAuthState(&#39;expired-link&#39;)" class="state-chip px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Lien expiré</button>
+        <button type="button" onclick="setAuthState(&#39;network-error&#39;)" class="state-chip px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Erreur réseau</button>
+      </div>
+    </div>
+
+    <!-- Bannière d'alerte globale (erreurs réseau, e-mail indisponible, lien expiré) -->
+    <div id="global-alert" role="alert" hidden class="p-md rounded-lg bg-error-container text-on-error-container border border-error/20 flex items-start justify-between gap-sm">
+      <div class="flex items-start gap-sm">
+        <span id="global-alert-icon" class="material-symbols-outlined text-[20px] shrink-0 mt-1" aria-hidden="true">error</span>
+        <div class="flex flex-col gap-xs">
+          <span id="global-alert-title" data-design-text-token="label-md" class="font-body text-label-md">Impossible de continuer</span>
+          <span id="global-alert-msg" data-design-text-token="body-sm" class="font-body text-body-sm"></span>
+        </div>
+      </div>
+      <button id="global-alert-retry" type="button" onclick="setAuthState(&#39;normal&#39;)" hidden class="px-md py-xs rounded-full bg-error text-on-error font-body text-label-sm shrink-0">Réessayer</button>
+    </div>
+
+    <!-- Carte principale d'authentification -->
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-[0_4px_16px_rgba(27,28,26,0.06)] flex flex-col gap-lg">
+
+      <!-- Onglets Connexion / Créer un compte -->
+      <div id="auth-tabs" class="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant">
+        <button type="button" id="tab-login" onclick="switchView(&#39;login&#39;)" class="min-h-[40px] rounded-full bg-primary text-on-primary font-body text-label-md transition-colors duration-state-change">Connexion</button>
+        <button type="button" id="tab-register" onclick="switchView(&#39;register&#39;)" class="min-h-[40px] rounded-full text-on-surface-variant font-body text-label-md hover:text-on-surface transition-colors duration-state-change">Créer un compte</button>
+      </div>
+
+      <!-- VUE 1 : CONNEXION -->
+      <form id="view-login" onsubmit="handleLogin(event)" class="flex flex-col gap-md" novalidate>
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Content de te revoir</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-xs">Connecte-toi pour commander ou gérer le service du jour.</p>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Adresse e-mail</span>
+          <input id="login-email" type="email" value="grace.moukoko@campus-bzv.cg" placeholder="prenom.nom@campus-bzv.cg" inputmode="email" required class="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          <span id="login-email-error" role="alert" hidden class="inline-flex items-center gap-xs font-body text-body-sm text-error">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+            <span>Saisis une adresse e-mail valide.</span>
+          </span>
+        </label>
+
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <label for="login-password" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Mot de passe</label>
+            <button type="button" onclick="switchView(&#39;forgot&#39;)" class="font-body text-label-sm text-primary underline underline-offset-2 hover:text-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">Mot de passe oublié ?</button>
+          </div>
+          <div class="relative flex items-center">
+            <input id="login-password" type="password" value="mon repas du midi" placeholder="Ton mot de passe" required class="w-full min-h-[44px] pl-md pr-xl py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            <button type="button" onclick="togglePassword(&#39;login-password&#39;, this)" aria-label="Afficher le mot de passe" class="absolute right-xs w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+          <span id="login-creds-error" role="alert" hidden class="inline-flex items-center gap-xs font-body text-body-sm text-error">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+            <span>Adresse e-mail ou mot de passe incorrect. Vérifie tes identifiants ou réinitialise ton mot de passe.</span>
+          </span>
+        </div>
+
+        <button id="login-submit" type="submit" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg flex items-center justify-center gap-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <span data-design-text-token="label-lg">Se connecter</span>
+        </button>
+
+        <!-- Accès rapide par rôle pour le prototype -->
+        <div class="pt-md border-t border-outline-variant flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-on-surface-variant">Accès direct par rôle (prototype) :</span>
+          <div class="grid grid-cols-3 gap-xs">
+            <a href="../espace-etudiant-mobile/EspaceEtudiantMobile.html" class="min-h-[40px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm flex items-center justify-center hover:border-primary">Étudiant</a>
+            <a href="../espace-staff-mobile/EspaceStaffMobile.html" class="min-h-[40px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm flex items-center justify-center hover:border-primary">STAFF</a>
+            <a href="../espace-manager-mobile/EspaceManagerMobile.html" class="min-h-[40px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm flex items-center justify-center hover:border-primary">MANAGER</a>
+          </div>
+        </div>
+      </form>
+
+      <!-- VUE 2 : CRÉATION COMPTE ÉTUDIANT -->
+      <form id="view-register" hidden onsubmit="handleRegister(event)" class="flex flex-col gap-md" novalidate>
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Créer un compte étudiant</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-xs">Commande tes repas à l&#39;avance et règle directement au comptoir.</p>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Nom complet</span>
+          <input id="reg-name" type="text" value="Grace Moukoko" placeholder="Ex. Grace Moukoko" required class="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Adresse e-mail</span>
+          <input id="reg-email" type="email" value="grace.moukoko@campus-bzv.cg" placeholder="prenom.nom@campus-bzv.cg" inputmode="email" required class="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          <span id="reg-email-error" role="alert" hidden class="inline-flex items-center gap-xs font-body text-body-sm text-error">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+            <span>Cette adresse e-mail est déjà utilisée. Connecte-toi ou utilise une autre adresse.</span>
+          </span>
+        </label>
+
+        <div class="flex flex-col gap-xs">
+          <label for="reg-password" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Mot de passe</label>
+          <div class="relative flex items-center">
+            <input id="reg-password" type="password" placeholder="Minimum 8 caractères" required minlength="8" class="w-full min-h-[44px] pl-md pr-xl py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            <button type="button" onclick="togglePassword(&#39;reg-password&#39;, this)" aria-label="Afficher le mot de passe" class="absolute right-xs w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Au moins 8 caractères. Les phrases de passe (ex. « midi au campus vert ») sont acceptées.</span>
+          <span id="reg-pass-error" role="alert" hidden class="inline-flex items-center gap-xs font-body text-body-sm text-error">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+            <span>Ton mot de passe doit contenir au moins 8 caractères.</span>
+          </span>
+        </div>
+
+        <button id="reg-submit" type="submit" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg flex items-center justify-center gap-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg">Créer mon compte</span>
+        </button>
+      </form>
+
+      <!-- VUE 3 : MOT DE PASSE OUBLIÉ -->
+      <form id="view-forgot" hidden onsubmit="handleForgot(event)" class="flex flex-col gap-md" novalidate>
+        <button type="button" onclick="switchView(&#39;login&#39;)" class="inline-flex items-center gap-xs text-primary font-body text-label-md self-start hover:underline">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Retour à la connexion</span>
+        </button>
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Mot de passe oublié</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-xs">Entre ton adresse e-mail pour recevoir un lien de réinitialisation.</p>
+        </div>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Adresse e-mail</span>
+          <input id="forgot-email" type="email" value="grace.moukoko@campus-bzv.cg" required class="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+        </label>
+        <button type="submit" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container">Envoyer le lien</button>
+      </form>
+
+      <!-- VUE 4 : CONFIRMATION D'ENVOI & RÉINITIALISATION -->
+      <div id="view-forgot-sent" hidden class="flex flex-col gap-md">
+        <div class="w-[48px] h-[48px] rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mark_email_read</span>
+        </div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Lien envoyé</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Si un compte existe pour cette adresse, tu vas recevoir un lien de réinitialisation valable 30 minutes.</p>
+        <button type="button" onclick="switchView(&#39;reset&#39;)" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg">Définir un nouveau mot de passe</button>
+        <button type="button" onclick="switchView(&#39;login&#39;)" class="w-full min-h-[44px] px-lg py-sm rounded-full bg-surface-container-low text-on-surface font-body text-label-md">Retour à la connexion</button>
+      </div>
+
+      <!-- VUE 5 : RÉINITIALISATION -->
+      <form id="view-reset" hidden onsubmit="event.preventDefault(); switchView(&#39;login&#39;);" class="flex flex-col gap-md">
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Nouveau mot de passe</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant mt-xs">Choisis au moins 8 caractères ou une phrase de passe.</p>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="reset-pass" class="font-body text-label-md text-on-surface">Nouveau mot de passe</label>
+          <div class="relative flex items-center">
+            <input id="reset-pass" type="password" minlength="8" required placeholder="Minimum 8 caractères" class="w-full min-h-[44px] pl-md pr-xl py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            <button type="button" onclick="togglePassword(&#39;reset-pass&#39;, this)" aria-label="Afficher le mot de passe" class="absolute right-xs w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg">Enregistrer et se connecter</button>
+      </form>
+
+      <!-- VUE 6 : VÉRIFICATION E-MAIL -->
+      <div id="view-verify" hidden class="flex flex-col gap-md">
+        <div class="w-[48px] h-[48px] rounded-full bg-info-container text-on-info-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mail</span>
+        </div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Vérifie ton adresse e-mail</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Un message de confirmation a été envoyé à <strong class="text-on-surface">grace.moukoko@campus-bzv.cg</strong>. Ouvre-le pour activer ton compte étudiant.</p>
+        <div id="resend-toast" hidden role="status" class="p-sm rounded-md bg-success-container text-on-success-container font-body text-body-sm flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span>Nouveau message envoyé. Vérifie aussi tes courriers indésirables.</span>
+        </div>
+        <button type="button" onclick="document.getElementById(&#39;resend-toast&#39;).hidden = false" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-lg">Renvoyer le message</button>
+        <a href="../espace-etudiant-mobile/EspaceEtudiantMobile.html" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg flex items-center justify-center">Accéder au menu du jour</a>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const views = ['login', 'register', 'forgot', 'forgot-sent', 'reset', 'verify'];
+    function switchView(name) {
+      views.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.hidden = (v !== name);
+      });
+      const tabs = document.getElementById('auth-tabs');
+      tabs.hidden = !(name === 'login' || name === 'register');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+      if (name === 'login') {
+        tabLogin.className = 'min-h-[40px] rounded-full bg-primary text-on-primary font-body text-label-md transition-colors';
+        tabReg.className = 'min-h-[40px] rounded-full text-on-surface-variant font-body text-label-md hover:text-on-surface transition-colors';
+      } else if (name === 'register') {
+        tabReg.className = 'min-h-[40px] rounded-full bg-primary text-on-primary font-body text-label-md transition-colors';
+        tabLogin.className = 'min-h-[40px] rounded-full text-on-surface-variant font-body text-label-md hover:text-on-surface transition-colors';
+      }
+      resetErrors();
+    }
+
+    function togglePassword(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.setAttribute('aria-label', isPass ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      btn.querySelector('span').textContent = isPass ? 'visibility_off' : 'visibility';
+    }
+
+    function resetErrors() {
+      document.getElementById('global-alert').hidden = true;
+      document.getElementById('login-creds-error').hidden = true;
+      document.getElementById('reg-email-error').hidden = true;
+      document.getElementById('reg-pass-error').hidden = true;
+      const loginBtn = document.getElementById('login-submit');
+      loginBtn.disabled = false;
+      loginBtn.innerHTML = '<span data-design-text-token="label-lg">Se connecter</span>';
+    }
+
+    function setAuthState(state) {
+      resetErrors();
+      const alertBox = document.getElementById('global-alert');
+      const alertTitle = document.getElementById('global-alert-title');
+      const alertMsg = document.getElementById('global-alert-msg');
+      const retryBtn = document.getElementById('global-alert-retry');
+      retryBtn.hidden = true;
+
+      if (state === 'normal') {
+        switchView('login');
+      } else if (state === 'loading') {
+        switchView('login');
+        const btn = document.getElementById('login-submit');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</span><span>Connexion en cours...</span>';
+      } else if (state === 'bad-creds') {
+        switchView('login');
+        document.getElementById('login-creds-error').hidden = false;
+      } else if (state === 'email-used') {
+        switchView('register');
+        document.getElementById('reg-email-error').hidden = false;
+      } else if (state === 'expired-link') {
+        switchView('forgot');
+        alertBox.hidden = false;
+        alertTitle.textContent = 'Lien expiré ou invalide';
+        alertMsg.textContent = 'Ce lien de réinitialisation n’est plus valable. Demande un nouveau lien ci-dessous.';
+      } else if (state === 'network-error') {
+        alertBox.hidden = false;
+        alertTitle.textContent = 'Problème de connexion';
+        alertMsg.textContent = 'Impossible de joindre Cantine Campus. Ton compte n’a pas été modifié. Réessaie dans un instant.';
+        retryBtn.hidden = false;
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      switchView('verify');
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const pass = document.getElementById('reg-password').value;
+      if (pass.length < 8) {
+        document.getElementById('reg-pass-error').hidden = false;
+        return;
+      }
+      switchView('verify');
+    }
+
+    function handleForgot(e) {
+      e.preventDefault();
+      switchView('forgot-sent');
+    }
+  </script>
+
+
+</body></html>

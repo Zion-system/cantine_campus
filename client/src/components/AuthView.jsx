@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { money } from '../lib/format.js';
-import { AlertBanner, DishImage, Icon } from './UiPrimitives.jsx';
+import React, { useEffect, useState } from "react";
+import { money } from "../lib/format.js";
+import { AlertBanner, DishImage, Icon } from "./UiPrimitives.jsx";
 
 export default function AuthView({
   products = [],
@@ -37,46 +37,46 @@ export default function AuthView({
   onAuthenticate,
   onRequestPasswordReset,
   onSubmitPasswordReset,
-  onResendVerification
+  onResendVerification,
 }) {
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [showRegPass, setShowRegPass] = useState(false);
   const [showResetPass, setShowResetPass] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [localError, setLocalError] = useState('');
+  const [localError, setLocalError] = useState("");
 
   useEffect(() => {
-    setLocalError('');
+    setLocalError("");
   }, [register, forgotMode, resetToken, pendingVerification]);
 
   const activeView = resetToken
-    ? 'reset'
+    ? "reset"
     : forgotMode
-    ? 'forgot'
-    : pendingVerification
-    ? 'verify'
-    : register
-    ? 'register'
-    : 'login';
+      ? "forgot"
+      : pendingVerification
+        ? "verify"
+        : register
+          ? "register"
+          : "login";
 
-  const featuredDish = products.find(p => p.published && p.available) || null;
+  const featuredDish = products.find((p) => p.published && p.available) || null;
   const displayedError = localError || authError;
 
   function clearFeedback() {
-    setLocalError('');
-    setAuthError('');
-    setAuthSuccess('');
+    setLocalError("");
+    setAuthError("");
+    setAuthSuccess("");
   }
 
   function handleLoginSubmit(e) {
     e.preventDefault();
     clearFeedback();
-    if (!email.trim() || !email.includes('@')) {
-      setLocalError('Saisis une adresse e-mail valide.');
+    if (!email.trim() || !email.includes("@")) {
+      setLocalError("Saisis une adresse e-mail valide.");
       return;
     }
     if (!password) {
-      setLocalError('Saisis ton mot de passe.');
+      setLocalError("Saisis ton mot de passe.");
       return;
     }
     onAuthenticate(e);
@@ -86,15 +86,15 @@ export default function AuthView({
     e.preventDefault();
     clearFeedback();
     if (!fullName.trim()) {
-      setLocalError('Saisis ton nom complet.');
+      setLocalError("Saisis ton nom complet.");
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
-      setLocalError('Saisis une adresse e-mail valide.');
+    if (!email.trim() || !email.includes("@")) {
+      setLocalError("Saisis une adresse e-mail valide.");
       return;
     }
     if ([...password].length < 8) {
-      setLocalError('Ton mot de passe doit contenir au moins 8 caractères.');
+      setLocalError("Ton mot de passe doit contenir au moins 8 caractères.");
       return;
     }
     onAuthenticate(e);
@@ -103,8 +103,8 @@ export default function AuthView({
   function handleForgotSubmit(e) {
     e.preventDefault();
     clearFeedback();
-    if (!email.trim() || !email.includes('@')) {
-      setLocalError('Saisis une adresse e-mail valide.');
+    if (!email.trim() || !email.includes("@")) {
+      setLocalError("Saisis une adresse e-mail valide.");
       return;
     }
     onRequestPasswordReset(e);
@@ -114,11 +114,13 @@ export default function AuthView({
     e.preventDefault();
     clearFeedback();
     if ([...resetPassword].length < 8) {
-      setLocalError('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+      setLocalError(
+        "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+      );
       return;
     }
     if (resetPassword !== resetConfirm) {
-      setLocalError('Les deux mots de passe ne correspondent pas.');
+      setLocalError("Les deux mots de passe ne correspondent pas.");
       return;
     }
     onSubmitPasswordReset(e);
@@ -134,7 +136,7 @@ export default function AuthView({
           </div>
           <div>
             <span className="font-headline text-title-md text-on-surface block">
-              Cantine ESGAE
+              Chez Mr Raoul
             </span>
             <span className="font-body text-body-sm text-on-surface-variant block">
               Brazzaville · Service du midi
@@ -246,7 +248,7 @@ export default function AuthView({
           )}
 
           <section className="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg sm:p-xl shadow-card flex flex-col gap-lg">
-            {(activeView === 'login' || activeView === 'register') && (
+            {(activeView === "login" || activeView === "register") && (
               <div
                 className="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant"
                 role="tablist"
@@ -255,7 +257,7 @@ export default function AuthView({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeView === 'login'}
+                  aria-selected={activeView === "login"}
                   onClick={() => {
                     setRegister(false);
                     setPendingVerification(false);
@@ -263,9 +265,9 @@ export default function AuthView({
                     clearFeedback();
                   }}
                   className={`min-h-[40px] rounded-full font-body text-label-md ${
-                    activeView === 'login'
-                      ? 'bg-primary text-on-primary'
-                      : 'text-on-surface-variant hover:text-on-surface'
+                    activeView === "login"
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   Connexion
@@ -273,7 +275,7 @@ export default function AuthView({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeView === 'register'}
+                  aria-selected={activeView === "register"}
                   onClick={() => {
                     setRegister(true);
                     setPendingVerification(false);
@@ -281,9 +283,9 @@ export default function AuthView({
                     clearFeedback();
                   }}
                   className={`min-h-[40px] rounded-full font-body text-label-md ${
-                    activeView === 'register'
-                      ? 'bg-primary text-on-primary'
-                      : 'text-on-surface-variant hover:text-on-surface'
+                    activeView === "register"
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   Créer un compte
@@ -292,8 +294,12 @@ export default function AuthView({
             )}
 
             {/* LOGIN */}
-            {activeView === 'login' && (
-              <form onSubmit={handleLoginSubmit} noValidate className="flex flex-col gap-md">
+            {activeView === "login" && (
+              <form
+                onSubmit={handleLoginSubmit}
+                noValidate
+                className="flex flex-col gap-md"
+              >
                 <div>
                   <h2 className="font-headline text-headline-md text-on-surface">
                     Content de te revoir
@@ -314,7 +320,7 @@ export default function AuthView({
                     autoComplete="username"
                     inputMode="email"
                     value={email}
-                    onChange={e => {
+                    onChange={(e) => {
                       setEmail(e.target.value);
                       clearFeedback();
                     }}
@@ -347,12 +353,12 @@ export default function AuthView({
                   <div className="relative flex items-center">
                     <input
                       id="login-password"
-                      type={showLoginPass ? 'text' : 'password'}
+                      type={showLoginPass ? "text" : "password"}
                       required
                       maxLength={64}
                       autoComplete="current-password"
                       value={password}
-                      onChange={e => {
+                      onChange={(e) => {
                         setPassword(e.target.value);
                         clearFeedback();
                       }}
@@ -361,16 +367,16 @@ export default function AuthView({
                     />
                     <button
                       type="button"
-                      onClick={() => setShowLoginPass(v => !v)}
+                      onClick={() => setShowLoginPass((v) => !v)}
                       aria-label={
                         showLoginPass
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
                       }
                       className="absolute right-1 w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                     >
                       <Icon
-                        name={showLoginPass ? 'visibility_off' : 'visibility'}
+                        name={showLoginPass ? "visibility_off" : "visibility"}
                         className="text-[20px]"
                       />
                     </button>
@@ -384,7 +390,10 @@ export default function AuthView({
                 >
                   {authBusy ? (
                     <>
-                      <Icon name="progress_activity" className="text-[20px] animate-spin" />
+                      <Icon
+                        name="progress_activity"
+                        className="text-[20px] animate-spin"
+                      />
                       <span>Connexion en cours…</span>
                     </>
                   ) : (
@@ -400,22 +409,27 @@ export default function AuthView({
                     className="w-full min-h-[44px] px-md py-sm rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-md hover:bg-surface-container disabled:opacity-50"
                   >
                     {resendBusy
-                      ? 'Envoi en cours…'
-                      : 'Renvoyer le lien de confirmation'}
+                      ? "Envoi en cours…"
+                      : "Renvoyer le lien de confirmation"}
                   </button>
                 )}
               </form>
             )}
 
             {/* REGISTER */}
-            {activeView === 'register' && (
-              <form onSubmit={handleRegisterSubmit} noValidate className="flex flex-col gap-md">
+            {activeView === "register" && (
+              <form
+                onSubmit={handleRegisterSubmit}
+                noValidate
+                className="flex flex-col gap-md"
+              >
                 <div>
                   <h2 className="font-headline text-headline-md text-on-surface">
                     Créer un compte étudiant
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                    Commande tes repas à l’avance et règle directement au comptoir.
+                    Commande tes repas à l’avance et règle directement au
+                    comptoir.
                   </p>
                 </div>
 
@@ -429,7 +443,7 @@ export default function AuthView({
                     maxLength={100}
                     autoComplete="name"
                     value={fullName}
-                    onChange={e => {
+                    onChange={(e) => {
                       setFullName(e.target.value);
                       clearFeedback();
                     }}
@@ -449,7 +463,7 @@ export default function AuthView({
                     autoComplete="email"
                     inputMode="email"
                     value={email}
-                    onChange={e => {
+                    onChange={(e) => {
                       setEmail(e.target.value);
                       clearFeedback();
                     }}
@@ -468,13 +482,13 @@ export default function AuthView({
                   <div className="relative flex items-center">
                     <input
                       id="reg-password"
-                      type={showRegPass ? 'text' : 'password'}
+                      type={showRegPass ? "text" : "password"}
                       required
                       minLength={8}
                       maxLength={64}
                       autoComplete="new-password"
                       value={password}
-                      onChange={e => {
+                      onChange={(e) => {
                         setPassword(e.target.value);
                         clearFeedback();
                       }}
@@ -483,16 +497,16 @@ export default function AuthView({
                     />
                     <button
                       type="button"
-                      onClick={() => setShowRegPass(v => !v)}
+                      onClick={() => setShowRegPass((v) => !v)}
                       aria-label={
                         showRegPass
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
                       }
                       className="absolute right-1 w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                     >
                       <Icon
-                        name={showRegPass ? 'visibility_off' : 'visibility'}
+                        name={showRegPass ? "visibility_off" : "visibility"}
                         className="text-[20px]"
                       />
                     </button>
@@ -510,7 +524,10 @@ export default function AuthView({
                 >
                   {authBusy ? (
                     <>
-                      <Icon name="progress_activity" className="text-[20px] animate-spin" />
+                      <Icon
+                        name="progress_activity"
+                        className="text-[20px] animate-spin"
+                      />
                       <span>Création en cours…</span>
                     </>
                   ) : (
@@ -521,7 +538,7 @@ export default function AuthView({
             )}
 
             {/* VERIFY EMAIL */}
-            {activeView === 'verify' && (
+            {activeView === "verify" && (
               <div className="flex flex-col gap-md">
                 <div className="w-[48px] h-[48px] rounded-full bg-info-container text-on-info-container flex items-center justify-center">
                   <Icon name="mail" className="text-[24px]" />
@@ -530,10 +547,10 @@ export default function AuthView({
                   Vérifie ton adresse e-mail
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Un message de confirmation a été envoyé à{' '}
+                  Un message de confirmation a été envoyé à{" "}
                   <strong className="text-on-surface">{email}</strong>. Ouvre le
-                  lien reçu (pense aussi aux courriers indésirables) pour activer
-                  ton compte étudiant avant de te connecter.
+                  lien reçu (pense aussi aux courriers indésirables) pour
+                  activer ton compte étudiant avant de te connecter.
                 </p>
                 <button
                   type="button"
@@ -550,7 +567,7 @@ export default function AuthView({
             )}
 
             {/* FORGOT PASSWORD */}
-            {activeView === 'forgot' && (
+            {activeView === "forgot" && (
               <div className="flex flex-col gap-md">
                 <button
                   type="button"
@@ -574,8 +591,9 @@ export default function AuthView({
                       Vérifie ta boîte e-mail
                     </h2>
                     <p className="font-body text-body-md text-on-surface-variant">
-                      Si un compte actif et vérifié utilise cette adresse, un lien
-                      de réinitialisation valable 1 heure vient d’être envoyé.
+                      Si un compte actif et vérifié utilise cette adresse, un
+                      lien de réinitialisation valable 1 heure vient d’être
+                      envoyé.
                     </p>
                     <button
                       type="button"
@@ -590,7 +608,11 @@ export default function AuthView({
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleForgotSubmit} noValidate className="flex flex-col gap-md">
+                  <form
+                    onSubmit={handleForgotSubmit}
+                    noValidate
+                    className="flex flex-col gap-md"
+                  >
                     <div>
                       <h2 className="font-headline text-headline-md text-on-surface">
                         Mot de passe oublié
@@ -612,7 +634,7 @@ export default function AuthView({
                         autoComplete="email"
                         inputMode="email"
                         value={email}
-                        onChange={e => {
+                        onChange={(e) => {
                           setEmail(e.target.value);
                           clearFeedback();
                         }}
@@ -627,8 +649,8 @@ export default function AuthView({
                       className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50"
                     >
                       {resetBusy
-                        ? 'Envoi en cours…'
-                        : 'Envoyer le lien de réinitialisation'}
+                        ? "Envoi en cours…"
+                        : "Envoyer le lien de réinitialisation"}
                     </button>
                   </form>
                 )}
@@ -636,8 +658,12 @@ export default function AuthView({
             )}
 
             {/* RESET PASSWORD */}
-            {activeView === 'reset' && (
-              <form onSubmit={handleResetSubmit} noValidate className="flex flex-col gap-md">
+            {activeView === "reset" && (
+              <form
+                onSubmit={handleResetSubmit}
+                noValidate
+                className="flex flex-col gap-md"
+              >
                 <div>
                   <h2 className="font-headline text-headline-md text-on-surface">
                     Nouveau mot de passe
@@ -658,13 +684,13 @@ export default function AuthView({
                   <div className="relative flex items-center">
                     <input
                       id="reset-password"
-                      type={showResetPass ? 'text' : 'password'}
+                      type={showResetPass ? "text" : "password"}
                       required
                       minLength={8}
                       maxLength={64}
                       autoComplete="new-password"
                       value={resetPassword}
-                      onChange={e => {
+                      onChange={(e) => {
                         setResetPassword(e.target.value);
                         clearFeedback();
                       }}
@@ -673,16 +699,16 @@ export default function AuthView({
                     />
                     <button
                       type="button"
-                      onClick={() => setShowResetPass(v => !v)}
+                      onClick={() => setShowResetPass((v) => !v)}
                       aria-label={
                         showResetPass
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
                       }
                       className="absolute right-1 w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                     >
                       <Icon
-                        name={showResetPass ? 'visibility_off' : 'visibility'}
+                        name={showResetPass ? "visibility_off" : "visibility"}
                         className="text-[20px]"
                       />
                     </button>
@@ -699,13 +725,13 @@ export default function AuthView({
                   <div className="relative flex items-center">
                     <input
                       id="reset-confirm"
-                      type={showResetConfirm ? 'text' : 'password'}
+                      type={showResetConfirm ? "text" : "password"}
                       required
                       minLength={8}
                       maxLength={64}
                       autoComplete="new-password"
                       value={resetConfirm}
-                      onChange={e => {
+                      onChange={(e) => {
                         setResetConfirm(e.target.value);
                         clearFeedback();
                       }}
@@ -714,16 +740,18 @@ export default function AuthView({
                     />
                     <button
                       type="button"
-                      onClick={() => setShowResetConfirm(v => !v)}
+                      onClick={() => setShowResetConfirm((v) => !v)}
                       aria-label={
                         showResetConfirm
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
                       }
                       className="absolute right-1 w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                     >
                       <Icon
-                        name={showResetConfirm ? 'visibility_off' : 'visibility'}
+                        name={
+                          showResetConfirm ? "visibility_off" : "visibility"
+                        }
                         className="text-[20px]"
                       />
                     </button>
@@ -736,15 +764,15 @@ export default function AuthView({
                   className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50"
                 >
                   {resetBusy
-                    ? 'Mise à jour…'
-                    : 'Enregistrer le nouveau mot de passe'}
+                    ? "Mise à jour…"
+                    : "Enregistrer le nouveau mot de passe"}
                 </button>
 
                 <div className="flex flex-wrap items-center justify-between gap-sm pt-xs">
                   <button
                     type="button"
                     onClick={() => {
-                      setResetToken('');
+                      setResetToken("");
                       setForgotMode(true);
                       setForgotSent(false);
                       clearFeedback();
@@ -756,7 +784,7 @@ export default function AuthView({
                   <button
                     type="button"
                     onClick={() => {
-                      setResetToken('');
+                      setResetToken("");
                       setForgotMode(false);
                       clearFeedback();
                     }}
@@ -770,7 +798,10 @@ export default function AuthView({
           </section>
 
           <p className="lg:hidden flex items-center justify-center gap-xs text-on-surface-variant font-body text-body-sm">
-            <Icon name="storefront" className="text-[18px] shrink-0 text-primary" />
+            <Icon
+              name="storefront"
+              className="text-[18px] shrink-0 text-primary"
+            />
             <span>Paiement au comptoir uniquement</span>
           </p>
         </div>

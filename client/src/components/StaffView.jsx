@@ -1,43 +1,43 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   categoryLabel,
   formatCountdown,
   money,
   NEXT_ORDER_STATUS,
-  orderItemsSummary
-} from '../lib/format.js';
+  orderItemsSummary,
+} from "../lib/format.js";
 import {
   AlertBanner,
   DishImage,
   EmptyState,
   Icon,
   LoadingSkeleton,
-  StatusBadge
-} from './UiPrimitives.jsx';
+  StatusBadge,
+} from "./UiPrimitives.jsx";
 
 function staffActionMeta(status) {
-  if (status === 'En attente') {
+  if (status === "En attente") {
     return {
-      label: 'Démarrer la préparation',
-      shortLabel: 'Préparer',
-      icon: 'skillet',
-      btnClass: 'bg-primary text-on-primary hover:bg-primary-container'
+      label: "Démarrer la préparation",
+      shortLabel: "Préparer",
+      icon: "skillet",
+      btnClass: "bg-primary text-on-primary hover:bg-primary-container",
     };
   }
-  if (status === 'En préparation') {
+  if (status === "En préparation") {
     return {
-      label: 'Marquer prête au comptoir (30 min)',
-      shortLabel: 'Marquer prête',
-      icon: 'notifications_active',
-      btnClass: 'bg-secondary text-on-secondary hover:opacity-90'
+      label: "Marquer prête au comptoir (30 min)",
+      shortLabel: "Marquer prête",
+      icon: "notifications_active",
+      btnClass: "bg-secondary text-on-secondary hover:opacity-90",
     };
   }
-  if (status === 'Prête') {
+  if (status === "Prête") {
     return {
-      label: 'Confirmer retrait & paiement',
-      shortLabel: 'Remise & payée',
-      icon: 'check_circle',
-      btnClass: 'bg-primary text-on-primary hover:bg-primary-container'
+      label: "Confirmer retrait & paiement",
+      shortLabel: "Remise & payée",
+      icon: "check_circle",
+      btnClass: "bg-primary text-on-primary hover:bg-primary-container",
     };
   }
   return null;
@@ -61,62 +61,58 @@ export default function StaffView({
   setSelectedOrderId,
   onChangeStatus,
   onSetAvailability,
-  busy
+  busy,
 }) {
-  const [filter, setFilter] = useState('Toutes');
-  const [query, setQuery] = useState('');
-  const [viewMode, setViewMode] = useState('board');
-  const [dishQuery, setDishQuery] = useState('');
+  const [filter, setFilter] = useState("Toutes");
+  const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState("board");
+  const [dishQuery, setDishQuery] = useState("");
 
   const filteredOrders = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('fr');
-    return orders.filter(o => {
-      if (filter !== 'Toutes' && o.status !== filter) return false;
+    const q = query.trim().toLocaleLowerCase("fr");
+    return orders.filter((o) => {
+      if (filter !== "Toutes" && o.status !== filter) return false;
       if (!q) return true;
-      return `${o.displayId} ${o.student}`
-        .toLocaleLowerCase('fr')
-        .includes(q);
+      return `${o.displayId} ${o.student}`.toLocaleLowerCase("fr").includes(q);
     });
   }, [orders, filter, query]);
 
   const waitingOrders = useMemo(
-    () => filteredOrders.filter(o => o.status === 'En attente'),
-    [filteredOrders]
+    () => filteredOrders.filter((o) => o.status === "En attente"),
+    [filteredOrders],
   );
   const preparingOrders = useMemo(
-    () => filteredOrders.filter(o => o.status === 'En préparation'),
-    [filteredOrders]
+    () => filteredOrders.filter((o) => o.status === "En préparation"),
+    [filteredOrders],
   );
   const readyOrders = useMemo(
-    () => filteredOrders.filter(o => o.status === 'Prête'),
-    [filteredOrders]
+    () => filteredOrders.filter((o) => o.status === "Prête"),
+    [filteredOrders],
   );
 
   const allReadyOrders = useMemo(
-    () => orders.filter(o => o.status === 'Prête'),
-    [orders]
+    () => orders.filter((o) => o.status === "Prête"),
+    [orders],
   );
   const readyExpectedTotal = useMemo(
     () => allReadyOrders.reduce((sum, o) => sum + Number(o.total || 0), 0),
-    [allReadyOrders]
+    [allReadyOrders],
   );
 
   const chosenOrder = useMemo(
     () =>
-      filteredOrders.find(o => o.id === selectedOrderId) ||
+      filteredOrders.find((o) => o.id === selectedOrderId) ||
       filteredOrders[0] ||
       null,
-    [filteredOrders, selectedOrderId]
+    [filteredOrders, selectedOrderId],
   );
 
   const publishedDishes = useMemo(() => {
-    const q = dishQuery.trim().toLocaleLowerCase('fr');
-    return products.filter(p => {
+    const q = dishQuery.trim().toLocaleLowerCase("fr");
+    return products.filter((p) => {
       if (!p.published) return false;
       if (!q) return true;
-      return `${p.name} ${p.desc} ${p.cat}`
-        .toLocaleLowerCase('fr')
-        .includes(q);
+      return `${p.name} ${p.desc} ${p.cat}`.toLocaleLowerCase("fr").includes(q);
     });
   }, [products, dishQuery]);
 
@@ -131,7 +127,7 @@ export default function StaffView({
             </div>
             <div className="min-w-0">
               <span className="font-headline text-title-md lg:text-title-lg text-on-surface block truncate">
-                Cantine ESGAE · Comptoir STAFF
+                Chez Mr Raoul · Comptoir STAFF
               </span>
               <span className="font-body text-body-sm text-on-surface-variant block truncate">
                 {displayName} · Traitement des commandes
@@ -172,10 +168,24 @@ export default function StaffView({
             className="flex items-center gap-xs overflow-x-auto pb-xs sm:pb-0 max-w-full"
           >
             {[
-              { id: 'Commandes', label: 'Commandes', icon: 'receipt_long', count: orders.length },
-              { id: 'Caisse', label: 'Caisse', icon: 'payments', count: allReadyOrders.length },
-              { id: 'Disponibilité', label: 'Disponibilité', icon: 'restaurant_menu' }
-            ].map(tab => {
+              {
+                id: "Commandes",
+                label: "Commandes",
+                icon: "receipt_long",
+                count: orders.length,
+              },
+              {
+                id: "Caisse",
+                label: "Caisse",
+                icon: "payments",
+                count: allReadyOrders.length,
+              },
+              {
+                id: "Disponibilité",
+                label: "Disponibilité",
+                icon: "restaurant_menu",
+              },
+            ].map((tab) => {
               const active = staffTab === tab.id;
               return (
                 <button
@@ -184,18 +194,18 @@ export default function StaffView({
                   onClick={() => setStaffTab(tab.id)}
                   className={`shrink-0 min-h-[44px] px-md py-xs rounded-full font-body text-label-md inline-flex items-center gap-xs ${
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary'
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary"
                   }`}
                 >
                   <Icon name={tab.icon} className="text-[18px]" />
                   <span>{tab.label}</span>
-                  {typeof tab.count === 'number' && tab.count > 0 && (
+                  {typeof tab.count === "number" && tab.count > 0 && (
                     <span
                       className={`px-xs py-0.5 rounded-full font-mono text-[11px] tabular-nums ${
                         active
-                          ? 'bg-on-primary/20 text-on-primary'
-                          : 'bg-surface-container text-on-surface'
+                          ? "bg-on-primary/20 text-on-primary"
+                          : "bg-surface-container text-on-surface"
                       }`}
                     >
                       {tab.count}
@@ -206,7 +216,7 @@ export default function StaffView({
             })}
           </nav>
 
-          {staffTab === 'Commandes' && (
+          {staffTab === "Commandes" && (
             <div className="flex items-center gap-sm">
               <div
                 className="hidden lg:flex p-xs rounded-full bg-surface-container-low border border-outline-variant items-center"
@@ -215,24 +225,24 @@ export default function StaffView({
               >
                 <button
                   type="button"
-                  aria-pressed={viewMode === 'board'}
-                  onClick={() => setViewMode('board')}
+                  aria-pressed={viewMode === "board"}
+                  onClick={() => setViewMode("board")}
                   className={`min-h-[36px] px-md py-xs rounded-full font-body text-label-sm ${
-                    viewMode === 'board'
-                      ? 'bg-primary text-on-primary'
-                      : 'text-on-surface-variant hover:text-on-surface'
+                    viewMode === "board"
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   Colonnes
                 </button>
                 <button
                   type="button"
-                  aria-pressed={viewMode === 'table'}
-                  onClick={() => setViewMode('table')}
+                  aria-pressed={viewMode === "table"}
+                  onClick={() => setViewMode("table")}
                   className={`min-h-[36px] px-md py-xs rounded-full font-body text-label-sm ${
-                    viewMode === 'table'
-                      ? 'bg-primary text-on-primary'
-                      : 'text-on-surface-variant hover:text-on-surface'
+                    viewMode === "table"
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   Tableau
@@ -251,7 +261,7 @@ export default function StaffView({
         </div>
 
         {/* TAB 1: COMMANDES */}
-        {staffTab === 'Commandes' && (
+        {staffTab === "Commandes" && (
           <section className="flex flex-col gap-md">
             {/* Filters & Search */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-sm">
@@ -260,24 +270,26 @@ export default function StaffView({
                 role="group"
                 aria-label="Filtrer les commandes par statut"
               >
-                {['Toutes', 'En attente', 'En préparation', 'Prête'].map(s => {
-                  const active = filter === s;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setFilter(s)}
-                      className={`shrink-0 min-h-[40px] px-md py-xs rounded-full font-body text-label-md ${
-                        active
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary'
-                      }`}
-                    >
-                      {s === 'Prête' ? 'Prêtes' : s}
-                    </button>
-                  );
-                })}
+                {["Toutes", "En attente", "En préparation", "Prête"].map(
+                  (s) => {
+                    const active = filter === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFilter(s)}
+                        className={`shrink-0 min-h-[40px] px-md py-xs rounded-full font-body text-label-md ${
+                          active
+                            ? "bg-primary text-on-primary"
+                            : "bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary"
+                        }`}
+                      >
+                        {s === "Prête" ? "Prêtes" : s}
+                      </button>
+                    );
+                  },
+                )}
               </div>
 
               <div className="relative w-full md:w-[290px] flex items-center shrink-0">
@@ -292,7 +304,7 @@ export default function StaffView({
                   id="staff-order-search"
                   type="search"
                   value={query}
-                  onChange={e => setQuery(e.target.value)}
+                  onChange={(e) => setQuery(e.target.value)}
                   placeholder="Numéro ou nom de l’étudiant…"
                   className="w-full min-h-[44px] pl-11 pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -323,15 +335,15 @@ export default function StaffView({
                 description="Aucune commande ne correspond aux filtres sélectionnés."
                 actionLabel="Afficher toutes les commandes"
                 onAction={() => {
-                  setFilter('Toutes');
-                  setQuery('');
+                  setFilter("Toutes");
+                  setQuery("");
                 }}
               />
             ) : (
               <>
                 {/* Mobile Touch Cards (< lg) */}
                 <div className="flex flex-col gap-md lg:hidden">
-                  {filteredOrders.map(order => {
+                  {filteredOrders.map((order) => {
                     const action = staffActionMeta(order.status);
                     return (
                       <article
@@ -344,25 +356,26 @@ export default function StaffView({
                               #{order.displayId}
                             </span>
                             <span className="font-body text-body-sm text-on-surface-variant block">
-                              {order.student || 'Étudiant'} · {order.time}
+                              {order.student || "Étudiant"} · {order.time}
                             </span>
                           </div>
                           <StatusBadge status={order.status} />
                         </div>
 
-                        {order.status === 'Prête' && order.remaining !== null && (
-                          <div className="p-sm rounded-md bg-success-container text-on-success-container flex items-center justify-between gap-sm">
-                            <span className="font-body text-label-sm">
-                              Délai de retrait
-                            </span>
-                            <span className="font-mono text-title-md tabular-nums">
-                              {formatCountdown(order.remaining)}
-                            </span>
-                          </div>
-                        )}
+                        {order.status === "Prête" &&
+                          order.remaining !== null && (
+                            <div className="p-sm rounded-md bg-success-container text-on-success-container flex items-center justify-between gap-sm">
+                              <span className="font-body text-label-sm">
+                                Délai de retrait
+                              </span>
+                              <span className="font-mono text-title-md tabular-nums">
+                                {formatCountdown(order.remaining)}
+                              </span>
+                            </div>
+                          )}
 
                         <p className="font-body text-body-md text-on-surface border-y border-outline-variant py-sm">
-                          {orderItemsSummary(order, products) || 'Articles'}
+                          {orderItemsSummary(order, products) || "Articles"}
                         </p>
 
                         <div className="flex items-center justify-between gap-sm">
@@ -391,33 +404,33 @@ export default function StaffView({
                 </div>
 
                 {/* Desktop Columns Board View */}
-                {viewMode === 'board' && (
+                {viewMode === "board" && (
                   <div className="hidden lg:grid lg:grid-cols-3 gap-lg items-start">
                     {[
                       {
-                        title: 'En attente',
-                        icon: 'schedule',
-                        iconColor: 'text-info',
-                        badgeClass: 'bg-info-container text-on-info-container',
-                        list: waitingOrders
+                        title: "En attente",
+                        icon: "schedule",
+                        iconColor: "text-info",
+                        badgeClass: "bg-info-container text-on-info-container",
+                        list: waitingOrders,
                       },
                       {
-                        title: 'En préparation',
-                        icon: 'skillet',
-                        iconColor: 'text-warning',
+                        title: "En préparation",
+                        icon: "skillet",
+                        iconColor: "text-warning",
                         badgeClass:
-                          'bg-warning-container text-on-warning-container',
-                        list: preparingOrders
+                          "bg-warning-container text-on-warning-container",
+                        list: preparingOrders,
                       },
                       {
-                        title: 'Prête au comptoir',
-                        icon: 'check_circle',
-                        iconColor: 'text-success',
+                        title: "Prête au comptoir",
+                        icon: "check_circle",
+                        iconColor: "text-success",
                         badgeClass:
-                          'bg-success-container text-on-success-container',
-                        list: readyOrders
-                      }
-                    ].map(col => (
+                          "bg-success-container text-on-success-container",
+                        list: readyOrders,
+                      },
+                    ].map((col) => (
                       <section
                         key={col.title}
                         className="bg-surface-container-low border border-outline-variant/60 rounded-lg p-md flex flex-col gap-md"
@@ -443,7 +456,7 @@ export default function StaffView({
                           </p>
                         ) : (
                           <div className="flex flex-col gap-sm">
-                            {col.list.map(order => {
+                            {col.list.map((order) => {
                               const action = staffActionMeta(order.status);
                               return (
                                 <article
@@ -456,7 +469,7 @@ export default function StaffView({
                                         #{order.displayId}
                                       </span>
                                       <span className="font-body text-body-sm text-on-surface-variant block">
-                                        {order.student || 'Étudiant'}
+                                        {order.student || "Étudiant"}
                                       </span>
                                     </div>
                                     <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
@@ -464,18 +477,19 @@ export default function StaffView({
                                     </span>
                                   </div>
 
-                                  {order.status === 'Prête' && order.remaining !== null && (
-                                    <div className="px-sm py-xs rounded-md bg-success-container text-on-success-container flex items-center justify-between font-body text-label-sm">
-                                      <span>Retrait</span>
-                                      <span className="font-mono tabular-nums">
-                                        {formatCountdown(order.remaining)}
-                                      </span>
-                                    </div>
-                                  )}
+                                  {order.status === "Prête" &&
+                                    order.remaining !== null && (
+                                      <div className="px-sm py-xs rounded-md bg-success-container text-on-success-container flex items-center justify-between font-body text-label-sm">
+                                        <span>Retrait</span>
+                                        <span className="font-mono tabular-nums">
+                                          {formatCountdown(order.remaining)}
+                                        </span>
+                                      </div>
+                                    )}
 
                                   <p className="font-body text-body-md text-on-surface">
                                     {orderItemsSummary(order, products) ||
-                                      'Articles'}
+                                      "Articles"}
                                   </p>
 
                                   <div className="flex items-center justify-between gap-sm pt-xs border-t border-outline-variant">
@@ -504,7 +518,7 @@ export default function StaffView({
                 )}
 
                 {/* Desktop Table + Detail Split View */}
-                {viewMode === 'table' && (
+                {viewMode === "table" && (
                   <div className="hidden lg:grid lg:grid-cols-12 gap-lg items-start">
                     <div className="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-card">
                       <table className="w-full text-left border-collapse">
@@ -517,23 +531,23 @@ export default function StaffView({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                          {filteredOrders.map(order => {
+                          {filteredOrders.map((order) => {
                             const isChosen = chosenOrder?.id === order.id;
                             return (
                               <tr
                                 key={order.id}
                                 tabIndex={0}
                                 onClick={() => setSelectedOrderId(order.id)}
-                                onKeyDown={e => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
                                     setSelectedOrderId(order.id);
                                   }
                                 }}
                                 className={`cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
                                   isChosen
-                                    ? 'bg-secondary-container/70'
-                                    : 'hover:bg-surface-container-low'
+                                    ? "bg-secondary-container/70"
+                                    : "hover:bg-surface-container-low"
                                 }`}
                               >
                                 <td className="p-md">
@@ -544,7 +558,7 @@ export default function StaffView({
                                     {order.time}
                                   </span>
                                 </td>
-                                <td className="p-md">{order.student || '—'}</td>
+                                <td className="p-md">{order.student || "—"}</td>
                                 <td className="p-md">
                                   <StatusBadge status={order.status} />
                                 </td>
@@ -566,7 +580,7 @@ export default function StaffView({
                               #{chosenOrder.displayId}
                             </span>
                             <h2 className="font-headline text-title-lg text-on-surface">
-                              {chosenOrder.student || 'Étudiant'}
+                              {chosenOrder.student || "Étudiant"}
                             </h2>
                             <span className="font-body text-body-sm text-on-surface-variant">
                               Commandée à {chosenOrder.time}
@@ -580,14 +594,14 @@ export default function StaffView({
                             Détail des produits
                           </span>
                           {(chosenOrder.items || []).map(([dishId, qty]) => {
-                            const dish = products.find(p => p.id === dishId);
+                            const dish = products.find((p) => p.id === dishId);
                             return (
                               <div
                                 key={dishId}
                                 className="flex items-center justify-between gap-sm font-body text-body-md"
                               >
                                 <span>
-                                  {qty}× {dish?.name || 'Plat'}
+                                  {qty}× {dish?.name || "Plat"}
                                 </span>
                                 <span className="font-mono text-on-surface tabular-nums">
                                   {money((dish?.price || 0) * qty)}
@@ -606,16 +620,17 @@ export default function StaffView({
                           </span>
                         </div>
 
-                        {chosenOrder.status === 'Prête' && chosenOrder.remaining !== null && (
-                          <div className="p-sm rounded-md bg-success-container text-on-success-container flex items-center justify-between">
-                            <span className="font-body text-label-sm">
-                              Délai de retrait
-                            </span>
-                            <span className="font-mono text-title-md tabular-nums">
-                              {formatCountdown(chosenOrder.remaining)}
-                            </span>
-                          </div>
-                        )}
+                        {chosenOrder.status === "Prête" &&
+                          chosenOrder.remaining !== null && (
+                            <div className="p-sm rounded-md bg-success-container text-on-success-container flex items-center justify-between">
+                              <span className="font-body text-label-sm">
+                                Délai de retrait
+                              </span>
+                              <span className="font-mono text-title-md tabular-nums">
+                                {formatCountdown(chosenOrder.remaining)}
+                              </span>
+                            </div>
+                          )}
 
                         {staffActionMeta(chosenOrder.status) && (
                           <button
@@ -645,7 +660,7 @@ export default function StaffView({
         )}
 
         {/* TAB 2: CAISSE */}
-        {staffTab === 'Caisse' && (
+        {staffTab === "Caisse" && (
           <section className="flex flex-col gap-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
               <div>
@@ -684,7 +699,7 @@ export default function StaffView({
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
-                {allReadyOrders.map(order => (
+                {allReadyOrders.map((order) => (
                   <article
                     key={order.id}
                     className="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-card flex flex-col gap-md"
@@ -695,7 +710,7 @@ export default function StaffView({
                           #{order.displayId}
                         </span>
                         <h2 className="font-headline text-title-lg text-on-surface">
-                          {order.student || 'Étudiant'}
+                          {order.student || "Étudiant"}
                         </h2>
                       </div>
                       <span className="font-mono text-headline-sm text-primary tabular-nums">
@@ -713,7 +728,7 @@ export default function StaffView({
                     )}
 
                     <p className="font-body text-body-md text-on-surface-variant">
-                      {orderItemsSummary(order, products) || 'Articles'}
+                      {orderItemsSummary(order, products) || "Articles"}
                     </p>
 
                     <button
@@ -732,7 +747,7 @@ export default function StaffView({
         )}
 
         {/* TAB 3: DISPONIBILITÉ */}
-        {staffTab === 'Disponibilité' && (
+        {staffTab === "Disponibilité" && (
           <section className="flex flex-col gap-md">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
               <div>
@@ -756,7 +771,7 @@ export default function StaffView({
                   id="staff-dish-search"
                   type="search"
                   value={dishQuery}
-                  onChange={e => setDishQuery(e.target.value)}
+                  onChange={(e) => setDishQuery(e.target.value)}
                   placeholder="Rechercher un plat…"
                   className="w-full min-h-[44px] pl-11 pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -778,17 +793,17 @@ export default function StaffView({
                 title="Aucun plat publié"
                 description={
                   dishQuery
-                    ? 'Aucun plat ne correspond à ta recherche.'
-                    : 'Aucun plat n’est actuellement publié sur le menu.'
+                    ? "Aucun plat ne correspond à ta recherche."
+                    : "Aucun plat n’est actuellement publié sur le menu."
                 }
-                actionLabel={dishQuery ? 'Effacer la recherche' : undefined}
-                onAction={dishQuery ? () => setDishQuery('') : undefined}
+                actionLabel={dishQuery ? "Effacer la recherche" : undefined}
+                onAction={dishQuery ? () => setDishQuery("") : undefined}
               />
             ) : (
               <>
                 {/* Mobile Cards */}
                 <div className="flex flex-col gap-sm md:hidden">
-                  {publishedDishes.map(dish => (
+                  {publishedDishes.map((dish) => (
                     <article
                       key={dish.id}
                       className="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col gap-sm"
@@ -806,7 +821,7 @@ export default function StaffView({
                             {dish.name}
                           </h2>
                           <span className="font-body text-body-sm text-on-surface-variant block">
-                            {categoryLabel(dish.cat)} ·{' '}
+                            {categoryLabel(dish.cat)} ·{" "}
                             <strong className="font-mono text-primary tabular-nums">
                               {money(dish.price)}
                             </strong>
@@ -815,28 +830,28 @@ export default function StaffView({
                         <span
                           className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm shrink-0 ${
                             dish.available
-                              ? 'bg-success-container text-on-success-container'
-                              : 'bg-error-container text-on-error-container'
+                              ? "bg-success-container text-on-success-container"
+                              : "bg-error-container text-on-error-container"
                           }`}
                         >
                           <Icon
-                            name={dish.available ? 'check_circle' : 'block'}
+                            name={dish.available ? "check_circle" : "block"}
                             className="text-[15px]"
                           />
-                          <span>{dish.available ? 'Disponible' : 'Épuisé'}</span>
+                          <span>
+                            {dish.available ? "Disponible" : "Épuisé"}
+                          </span>
                         </span>
                       </div>
                       <button
                         type="button"
                         disabled={busy || !online}
-                        onClick={() =>
-                          onSetAvailability(dish, !dish.available)
-                        }
+                        onClick={() => onSetAvailability(dish, !dish.available)}
                         className="w-full min-h-[44px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-md hover:border-primary disabled:opacity-50"
                       >
                         {dish.available
-                          ? 'Marquer épuisé'
-                          : 'Remettre disponible'}
+                          ? "Marquer épuisé"
+                          : "Remettre disponible"}
                       </button>
                     </article>
                   ))}
@@ -854,7 +869,7 @@ export default function StaffView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                      {publishedDishes.map(dish => (
+                      {publishedDishes.map((dish) => (
                         <tr key={dish.id}>
                           <td className="p-md">
                             <div className="flex items-center gap-sm">
@@ -871,7 +886,7 @@ export default function StaffView({
                                 </span>
                                 <span className="font-body text-body-sm text-on-surface-variant block">
                                   {categoryLabel(dish.cat)}
-                                  {dish.desc ? ` · ${dish.desc}` : ''}
+                                  {dish.desc ? ` · ${dish.desc}` : ""}
                                 </span>
                               </div>
                             </div>
@@ -883,16 +898,16 @@ export default function StaffView({
                             <span
                               className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm ${
                                 dish.available
-                                  ? 'bg-success-container text-on-success-container'
-                                  : 'bg-error-container text-on-error-container'
+                                  ? "bg-success-container text-on-success-container"
+                                  : "bg-error-container text-on-error-container"
                               }`}
                             >
                               <Icon
-                                name={dish.available ? 'check_circle' : 'block'}
+                                name={dish.available ? "check_circle" : "block"}
                                 className="text-[15px]"
                               />
                               <span>
-                                {dish.available ? 'Disponible' : 'Épuisé'}
+                                {dish.available ? "Disponible" : "Épuisé"}
                               </span>
                             </span>
                           </td>
@@ -906,8 +921,8 @@ export default function StaffView({
                               className="min-h-[40px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm hover:border-primary disabled:opacity-50"
                             >
                               {dish.available
-                                ? 'Marquer épuisé'
-                                : 'Remettre disponible'}
+                                ? "Marquer épuisé"
+                                : "Remettre disponible"}
                             </button>
                           </td>
                         </tr>

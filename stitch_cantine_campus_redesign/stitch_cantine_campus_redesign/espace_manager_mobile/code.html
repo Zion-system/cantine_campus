@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace MANAGER — Cantine Campus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#003B28',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#14533C',
+        'on-primary-container': '#E2F7EC',
+        'secondary': '#9E4300',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE6',
+        'on-secondary-container': '#552100',
+        'tertiary': '#552221',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFEDEB',
+        'on-tertiary-container': '#380C0C',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#14533C',
+        'on-success': '#FFFFFF',
+        'success-container': '#D7F3E4',
+        'on-success-container': '#002115',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#422006',
+        'info': '#0F5257',
+        'on-info': '#FFFFFF',
+        'info-container': '#D7F0F2',
+        'on-info-container': '#062A2D',
+        'background': '#FBF9F5',
+        'on-background': '#1B1C1A',
+        'surface': '#FBF9F5',
+        'surface-dim': '#EAE8E4',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3EF',
+        'surface-container': '#EFEEEA',
+        'surface-container-high': '#E4E2DE',
+        'on-surface': '#1B1C1A',
+        'on-surface-variant': '#404943',
+        'outline': '#57605B',
+        'outline-variant': '#C8C6C3',
+        'inverse-surface': '#30312E',
+        'inverse-on-surface': '#F2F0ED',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        'page-mobile': '16px',
+        'page-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Radio Canada Big"', 'sans-serif'],
+        'headline': ['"Radio Canada Big"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-mobile py-md flex items-center justify-between gap-sm">
+    <div class="flex items-center gap-sm">
+      <div class="w-[36px] h-[36px] rounded-md bg-primary text-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+      </div>
+      <div>
+        <span class="font-headline text-title-md text-on-surface block">Gestion Cantine</span>
+        <span class="font-body text-body-sm text-on-surface-variant block">Catalogue des plats</span>
+      </div>
+    </div>
+    <a href="../acces-compte-mobile/AccesCompteMobile.html" aria-label="Déconnexion" class="w-[40px] h-[40px] rounded-full bg-surface-container-low text-on-surface flex items-center justify-center">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+    </a>
+  </header>
+
+  <div id="mgr-toast" role="status" hidden class="fixed bottom-md left-page-mobile right-page-mobile z-30 p-md rounded-lg bg-inverse-surface text-inverse-on-surface shadow-lg flex items-center gap-sm">
+    <span class="material-symbols-outlined text-[20px] text-success-container" aria-hidden="true">check_circle</span>
+    <span id="mgr-toast-text" class="font-body text-body-md"></span>
+  </div>
+
+  <main class="flex-1 w-full px-page-mobile py-md flex flex-col gap-md">
+
+    <!-- États prototype -->
+    <div class="bg-surface-container-low border border-outline-variant rounded-md p-sm flex flex-wrap gap-xs">
+      <button type="button" onclick="setMgrState(&#39;list&#39;)" class="px-sm py-xs rounded-full bg-primary text-on-primary font-body text-label-sm">Catalogue</button>
+      <button type="button" onclick="openForm(null)" class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Formulaire plat</button>
+      <button type="button" onclick="setMgrState(&#39;empty&#39;)" class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Liste vide</button>
+      <button type="button" onclick="setMgrState(&#39;error&#39;)" class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Erreur réseau</button>
+    </div>
+
+    <!-- VUE CATALOGUE -->
+    <section id="mgr-list-view" class="flex flex-col gap-md">
+      <!-- Vue d'ensemble simple (compteurs réels du catalogue uniquement) -->
+      <div class="grid grid-cols-3 gap-sm">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-sm">
+          <span class="font-body text-label-sm text-on-surface-variant block">Publiés</span>
+          <span id="stat-pub" class="font-mono text-headline-sm text-primary tabular-nums">5</span>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-sm">
+          <span class="font-body text-label-sm text-on-surface-variant block">Disponibles</span>
+          <span id="stat-avail" class="font-mono text-headline-sm text-on-surface tabular-nums">4</span>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-sm">
+          <span class="font-body text-label-sm text-on-surface-variant block">Masqués</span>
+          <span id="stat-hidden" class="font-mono text-headline-sm text-on-surface-variant tabular-nums">1</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-sm">
+        <h1 class="font-headline text-headline-md text-on-surface">Plats</h1>
+        <button type="button" onclick="openForm(null)" class="min-h-[44px] px-md py-xs rounded-full bg-primary text-on-primary font-body text-label-md inline-flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Ajouter un plat</span>
+        </button>
+      </div>
+
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-outline absolute left-md pointer-events-none" aria-hidden="true">search</span>
+        <input id="mgr-search" type="search" oninput="renderMgrList()" placeholder="Rechercher un plat..." class="w-full min-h-[44px] pl-xl pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md">
+      </div>
+
+      <div id="mgr-dishes" class="flex flex-col gap-sm"></div>
+    </section>
+
+    <!-- ÉTAT VIDE -->
+    <section id="mgr-empty-view" hidden class="bg-surface-container-lowest border border-outline-variant rounded-lg p-xl text-center flex flex-col items-center gap-md">
+      <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">restaurant_menu</span>
+      <div>
+        <h2 class="font-headline text-title-lg text-on-surface">Aucun plat enregistré</h2>
+        <p class="font-body text-body-md text-on-surface-variant mt-xs">Ajoute ton premier plat pour constituer le menu du jour.</p>
+      </div>
+      <button type="button" onclick="openForm(null)" class="min-h-[44px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-md">Ajouter un plat</button>
+    </section>
+
+    <!-- ERREUR RÉSEAU -->
+    <section id="mgr-error-view" hidden role="alert" class="p-lg rounded-lg bg-error-container text-on-error-container border border-error/20 flex flex-col items-start gap-md">
+      <div class="flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">wifi_off</span>
+        <div>
+          <h2 class="font-headline text-title-md">Connexion perdue</h2>
+          <p class="font-body text-body-md mt-xs">Les modifications n’ont pas pu être enregistrées. Réessaie dès que la connexion revient.</p>
+        </div>
+      </div>
+      <button type="button" onclick="setMgrState(&#39;list&#39;)" class="min-h-[44px] px-lg py-sm rounded-full bg-error text-on-error font-body text-label-md">Réessayer</button>
+    </section>
+
+    <!-- FORMULAIRE CRÉATION / MODIFICATION -->
+    <section id="mgr-form-view" hidden class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col gap-md">
+      <button type="button" onclick="setMgrState(&#39;list&#39;)" class="inline-flex items-center gap-xs text-primary font-body text-label-md self-start">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>Retour au catalogue</span>
+      </button>
+      <h1 id="form-title" class="font-headline text-headline-md text-on-surface">Ajouter un plat</h1>
+
+      <form onsubmit="saveDish(event)" class="flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-md text-on-surface">Nom du plat</span>
+          <input id="f-name" type="text" required placeholder="Ex. Saka-saka &amp; Poisson braisé" class="w-full min-h-[44px] px-md py-sm rounded-md border border-outline-variant font-body text-body-md">
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-md text-on-surface">Description</span>
+          <textarea id="f-desc" rows="2" placeholder="Ingrédients principaux..." class="w-full px-md py-sm rounded-md border border-outline-variant font-body text-body-md"></textarea>
+        </label>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-md text-on-surface">Catégorie</span>
+            <select id="f-cat" class="w-full min-h-[44px] px-sm rounded-md border border-outline-variant font-body text-body-md">
+              <option>Plats chauds</option>
+              <option>Boissons</option>
+              <option>Goûters</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-md text-on-surface">Prix (FCFA)</span>
+            <input id="f-price" type="number" min="0" step="50" required placeholder="1500" class="w-full min-h-[44px] px-md rounded-md border border-outline-variant font-mono text-body-md">
+          </label>
+        </div>
+
+        <!-- Image avec aperçu et retrait -->
+        <div class="flex flex-col gap-xs">
+          <span class="font-body text-label-md text-on-surface">Photo du plat</span>
+          <div id="f-img-preview-box" class="h-[140px] rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-center overflow-hidden relative">
+            <img id="f-img-preview" src="images/image_1.png" alt="Aperçu du plat" class="w-full h-full object-cover">
+            <span id="f-img-empty" hidden class="font-body text-body-sm text-outline">Aucune image sélectionnée</span>
+          </div>
+          <div class="flex items-center gap-sm">
+            <label class="min-h-[40px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm inline-flex items-center gap-xs cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+              <span>Choisir depuis l&#39;appareil</span>
+              <input type="file" accept="image/*" onchange="previewFile(this)" class="hidden">
+            </label>
+            <button type="button" onclick="removeImage()" class="font-body text-label-sm text-error underline">Retirer l&#39;image</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-sm p-sm rounded-md bg-surface-container-low">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-body text-body-md text-on-surface">Disponible aujourd&#39;hui</span>
+            <input id="f-avail" type="checkbox" checked class="w-[20px] h-[20px] rounded text-primary">
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-body text-body-md text-on-surface">Publié sur le menu étudiant</span>
+            <input id="f-pub" type="checkbox" checked class="w-[20px] h-[20px] rounded text-primary">
+          </label>
+        </div>
+
+        <button type="submit" class="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg">Enregistrer le plat</button>
+      </form>
+    </section>
+
+  </main>
+
+  <script data-stitch-original-script="5eb3162c30d48e82===../../images/dish_saka_saka.jpg|||e7051aa0d6790705===../../images/dish_poulet_mayo.jpg|||29cfc62dfb361220===../../images/dish_madesu_riz.jpg|||01ddc2873dd80b72===../../images/dish_maboke.jpg|||ba2089b5398fb09a===../../images/dish_bissap.jpg|||7646cd703a8f1321===../../images/dish_mikate.jpg">
+    let mgrDishes = [
+      { id: 1, name: 'Saka-saka & Poisson braisé', cat: 'Plats chauds', price: 1500, avail: true, pub: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrBMpeCFx6ubAymduIEa5rKnDI1cUkIuzFRygo_amFgv4c3Dh7izE9QwyYHL6HeBMER6EM_DFUdasEd1ljKTskn14rxSLiGjJBX0B0KwxuLHAohcmGRRq-Ijj1auirb-0NOWv6y0WGPnbVYZsuoU-lrKbGoNye-NgzpmKmeLSXWCsRryvrjfFgQ-Oa-n5cBWPtMZPLWblObeyUrd694AdJIAw2hktQt2bpf63cW2M8djrWCo34rGYcoe' },
+      { id: 2, name: 'Poulet Mayo & Plantains', cat: 'Plats chauds', price: 2000, avail: true, pub: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrAdMv-H32s7sEmKq9l0220ZUlcfWNG6OaJBHcZqGZxeni8RKUHgDbr2vsZAi1O0F4g733zYknG6w70WScz10ZiPmJnLK_hBR251hZF7GRlCUrfiMfXM6KS1XxrCOEg6fcg9ZPbycOAHgO4Ri83yzGvC8RoscWX4BuiwUAyDDlNGr2H79hyGACVCRrYZKnV7W-FqypkowW_gNNOMJOny36MpYrh74h0UFSvdlYjKM1QR16G4OlyNVmg6b-w' },
+      { id: 3, name: 'Madesu & Riz blanc', cat: 'Plats chauds', price: 1000, avail: true, pub: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrAPIVKFnU6Asfxz_lMmlNMTp0gwJagU6rHKMkib5QeRjPprESioRr_GmUK5cpYMhO8CzkZvdQ-CuPgOKRhSZ0LwognxTGny3bhzYbbmTf3d-rjkXS3VUCd28mwZUts02VCyqKLSEyw4WFZl8IFvOPG-ZEo26kyvL7D_k_djPlGkL8_Ze7h1RspnE5xq6ciCLI2f5NnRhoy7f2WcGCVQCVrQPZA6iBQbJ_Hv8Kw-7Pyqg5OBtm8H21jbeQ' },
+      { id: 4, name: 'Maboké de poisson', cat: 'Plats chauds', price: 1800, avail: false, pub: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTiLSB9mKjCkcFLHI4gEyfIWWHkZs7RJGn13cXlL7hdvEgzzKXvfk4EYSX1QwH343bdm4cS-5AkxGYdzyNOru830owglTvVmns67_ZLyG34U6m64Mh3Nc4mNVtHtVplBM--9x089XKXlfg5Hhzeqj1I7eWvEX8CDgr8DIl8ROA4ckMQHaFXdWvtSJlV-_3XkxqBp9jGBsDtUHASqWITe3rvhzB0fcz8I5lsyJg0mAZvfZ-Ofo' },
+      { id: 5, name: 'Jus de bissap frais', cat: 'Boissons', price: 500, avail: true, pub: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrAWkCEjP0Y7iK0MWWZviJDlj1Pe7vsfOvUbIb34DiQmHDTtpJJMmQeywcZOHvsGAo4-JAZPnZIdHQfauxIQRxYjCghKAnbmc1wFotlnCQcBurGVpo0l7t1HHdAT9GAOIsCUZLpbLB06JbwdBAVwi81rjK-sJcNPYJ20-z0LlLJzqc5l6b3S4URxY_LxQWXhMGfyCqmXJxQ-tSdQF9796J7_IeTjD2f-8JizWEbs9leA2nzstNE' },
+      { id: 6, name: 'Mikate (4 beignets)', cat: 'Goûters', price: 400, avail: true, pub: false, img: 'https://lh3.googleusercontent.com/aida/ALJJyrByX4fwAI62wt08xRFoT53a99IgUzwAQdVGKhup9vw-OG29Tlc0jHAVTMwZQKVuAjNkHnVWMvR5VkxcH9qVCX2ok4-HfsPZyep-N6dj_BDtxUX-3DjxiXnYVeQp67j8raKc5HwcxL7OOHbwBFx5TF-Aq1y8m_yP8Kchpg35zlKodUb2muAhP2062jqydWcrQSx9anedrQ5w6Ch1gPsyU_v3EiW5ngiNKfHbEkjHBoyHdj2Jgic' }
+    ];
+
+    function formatFCFA(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA'; }
+    function showMgrToast(msg) {
+      const t = document.getElementById('mgr-toast');
+      document.getElementById('mgr-toast-text').textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 3000);
+    }
+
+    function setMgrState(s) {
+      document.getElementById('mgr-list-view').hidden = (s !== 'list');
+      document.getElementById('mgr-empty-view').hidden = (s !== 'empty');
+      document.getElementById('mgr-error-view').hidden = (s !== 'error');
+      document.getElementById('mgr-form-view').hidden = (s !== 'form');
+      if (s === 'list') renderMgrList();
+    }
+
+    function renderMgrList() {
+      const q = document.getElementById('mgr-search').value.toLowerCase();
+      const filtered = mgrDishes.filter(d => !q || d.name.toLowerCase().includes(q));
+      const container = document.getElementById('mgr-dishes');
+      container.innerHTML = '';
+
+      document.getElementById('stat-pub').textContent = mgrDishes.filter(d => d.pub).length;
+      document.getElementById('stat-avail').textContent = mgrDishes.filter(d => d.avail && d.pub).length;
+      document.getElementById('stat-hidden').textContent = mgrDishes.filter(d => !d.pub).length;
+
+      filtered.forEach(d => {
+        const card = document.createElement('article');
+        card.className = 'bg-surface-container-lowest border border-outline-variant rounded-lg p-md flex flex-col gap-sm';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 class="font-body text-title-md text-on-surface">${d.name}</h2>
+              <span class="font-body text-body-sm text-on-surface-variant">${d.cat} · <strong class="font-mono text-primary">${formatFCFA(d.price)}</strong></span>
+            </div>
+            <span class="px-sm py-xs rounded-full ${d.avail ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'} font-body text-label-sm shrink-0">${d.avail ? 'Disponible' : 'Indisponible'}</span>
+          </div>
+          <div class="flex items-center justify-between pt-xs border-t border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface-variant">${d.pub ? 'Publié au menu' : 'Masqué (brouillon)'}</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" onclick="toggleAvail(${d.id})" class="min-h-[36px] px-sm py-xs rounded-full bg-surface-container-low text-on-surface font-body text-label-sm">${d.avail ? 'Désactiver' : 'Activer'}</button>
+              <button type="button" onclick="openForm(${d.id})" class="min-h-[36px] px-sm py-xs rounded-full bg-primary text-on-primary font-body text-label-sm">Modifier</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleAvail(id) {
+      const d = mgrDishes.find(x => x.id === id);
+      if (d) {
+        d.avail = !d.avail;
+        showMgrToast(`${d.name} marqué comme ${d.avail ? 'disponible' : 'indisponible'}.`);
+        renderMgrList();
+      }
+    }
+
+    function openForm(id) {
+      const d = id ? mgrDishes.find(x => x.id === id) : null;
+      document.getElementById('form-title').textContent = d ? 'Modifier le plat' : 'Ajouter un plat';
+      document.getElementById('f-name').value = d ? d.name : '';
+      document.getElementById('f-price').value = d ? d.price : '';
+      document.getElementById('f-avail').checked = d ? d.avail : true;
+      document.getElementById('f-pub').checked = d ? d.pub : true;
+      setMgrState('form');
+    }
+
+    function previewFile(inp) {
+      if (inp.files && inp.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          document.getElementById('f-img-preview').src = e.target.result;
+          document.getElementById('f-img-preview').hidden = false;
+          document.getElementById('f-img-empty').hidden = true;
+        };
+        reader.readAsDataURL(inp.files[0]);
+      }
+    }
+
+    function removeImage() {
+      document.getElementById('f-img-preview').hidden = true;
+      document.getElementById('f-img-empty').hidden = false;
+    }
+
+    function saveDish(e) {
+      e.preventDefault();
+      showMgrToast('Plat enregistré avec succès.');
+      setMgrState('list');
+    }
+
+    renderMgrList();
+  </script>
+
+
+</body></html>

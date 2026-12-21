@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { apiRequest } from '../lib/api.js';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { apiRequest } from "../lib/api.js";
 import {
   categoryLabel,
   DEFAULT_DISH_CATEGORIES,
@@ -8,32 +8,35 @@ import {
   formatDateTime,
   MAX_DISH_IMAGE_BYTES,
   money,
-  STATUS_LABEL
-} from '../lib/format.js';
-import {
-  brazzavilleDateKey,
-  salesHistoryQuery
-} from '../lib/sales-history.js';
+  STATUS_LABEL,
+} from "../lib/format.js";
+import { brazzavilleDateKey, salesHistoryQuery } from "../lib/sales-history.js";
 import {
   AlertBanner,
   DishImage,
   EmptyState,
   Icon,
   LoadingSkeleton,
-  StatusBadge
-} from './UiPrimitives.jsx';
+  StatusBadge,
+} from "./UiPrimitives.jsx";
 
-const ORDER_STATUS_CODES = ['PENDING', 'PREPARING', 'READY', 'PAID', 'CANCELLED'];
+const ORDER_STATUS_CODES = [
+  "PENDING",
+  "PREPARING",
+  "READY",
+  "PAID",
+  "CANCELLED",
+];
 const SALES_PERIOD_OPTIONS = [
-  { value: 'today', label: 'Aujourd’hui' },
-  { value: 'yesterday', label: 'Hier' },
-  { value: 'week', label: 'Cette semaine' },
-  { value: 'month', label: 'Ce mois-ci' },
-  { value: 'custom', label: 'Période personnalisée' }
+  { value: "today", label: "Aujourd’hui" },
+  { value: "yesterday", label: "Hier" },
+  { value: "week", label: "Cette semaine" },
+  { value: "month", label: "Ce mois-ci" },
+  { value: "custom", label: "Période personnalisée" },
 ];
 
 function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
-  const orderTime = order =>
+  const orderTime = (order) =>
     showPaidAt
       ? formatDateTime(order.paidAt || order.createdAt)
       : formatClockTime(order.createdAt);
@@ -50,24 +53,24 @@ function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
     <>
       {/* Mobile Cards */}
       <div className="flex flex-col gap-sm p-md md:hidden">
-        {orders.map(o => {
+        {orders.map((o) => {
           const displayId =
-            o.displayId || `C-${String(o.number).padStart(3, '0')}`;
-          const studentName = o.studentName || o.student?.name || '—';
+            o.displayId || `C-${String(o.number).padStart(3, "0")}`;
+          const studentName = o.studentName || o.student?.name || "—";
           const itemsText = (o.items || [])
-            .map(i => {
+            .map((i) => {
               const qty = Array.isArray(i) ? i[1] : i.quantity;
               const dish = Array.isArray(i)
-                ? products.find(p => p.id === i[0])
+                ? products.find((p) => p.id === i[0])
                 : i.dish;
               const unitPrice = Array.isArray(i)
                 ? dish?.price || 0
                 : i.unitPrice;
-              return `${qty}× ${dish?.name || 'Plat'} (${money(
-                unitPrice * qty
+              return `${qty}× ${dish?.name || "Plat"} (${money(
+                unitPrice * qty,
               )})`;
             })
-            .join(' · ');
+            .join(" · ");
 
           return (
             <article
@@ -86,7 +89,7 @@ function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
                 <StatusBadge status={STATUS_LABEL[o.status] || o.status} />
               </div>
               <p className="font-body text-body-sm text-on-surface-variant">
-                {itemsText || '—'}
+                {itemsText || "—"}
               </p>
               <span className="font-mono text-label-md text-primary tabular-nums pt-xs border-t border-outline-variant/60">
                 Total : {money(o.total)}
@@ -102,7 +105,7 @@ function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
           <thead className="bg-surface-container-low border-b border-outline-variant font-body text-label-sm text-on-surface-variant">
             <tr>
               <th className="p-md">
-                {showPaidAt ? 'Date d’encaissement' : 'Heure'}
+                {showPaidAt ? "Date d’encaissement" : "Heure"}
               </th>
               <th className="p-md">N° commande</th>
               <th className="p-md">Étudiant</th>
@@ -112,24 +115,24 @@ function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant font-body text-body-md">
-            {orders.map(o => {
+            {orders.map((o) => {
               const displayId =
-                o.displayId || `C-${String(o.number).padStart(3, '0')}`;
-              const studentName = o.studentName || o.student?.name || '—';
+                o.displayId || `C-${String(o.number).padStart(3, "0")}`;
+              const studentName = o.studentName || o.student?.name || "—";
               const itemsText = (o.items || [])
-                .map(i => {
+                .map((i) => {
                   const qty = Array.isArray(i) ? i[1] : i.quantity;
                   const dish = Array.isArray(i)
-                    ? products.find(p => p.id === i[0])
+                    ? products.find((p) => p.id === i[0])
                     : i.dish;
                   const unitPrice = Array.isArray(i)
                     ? dish?.price || 0
                     : i.unitPrice;
-                  return `${qty}× ${dish?.name || 'Plat'} (${money(
-                    unitPrice * qty
+                  return `${qty}× ${dish?.name || "Plat"} (${money(
+                    unitPrice * qty,
                   )})`;
                 })
-                .join(' · ');
+                .join(" · ");
 
               return (
                 <tr key={o.id} className="hover:bg-surface-container-low/50">
@@ -141,7 +144,7 @@ function OrderDetailsResponsive({ orders, products = [], showPaidAt = false }) {
                   </td>
                   <td className="p-md">{studentName}</td>
                   <td className="p-md text-body-sm text-on-surface-variant">
-                    {itemsText || '—'}
+                    {itemsText || "—"}
                   </td>
                   <td className="p-md">
                     <StatusBadge status={STATUS_LABEL[o.status] || o.status} />
@@ -167,7 +170,7 @@ function SalesPeriodFields({
   from,
   to,
   onFromChange,
-  onToChange
+  onToChange,
 }) {
   return (
     <fieldset className="flex flex-col gap-sm rounded-md border border-outline-variant p-md">
@@ -180,16 +183,16 @@ function SalesPeriodFields({
       <select
         id={`${id}-period`}
         value={period}
-        onChange={event => onPeriodChange(event.target.value)}
+        onChange={(event) => onPeriodChange(event.target.value)}
         className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
       >
-        {SALES_PERIOD_OPTIONS.map(option => (
+        {SALES_PERIOD_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
-      {period === 'custom' && (
+      {period === "custom" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
           <label className="flex flex-col gap-xs font-body text-label-sm text-on-surface-variant">
             Du
@@ -197,7 +200,7 @@ function SalesPeriodFields({
               type="date"
               required
               value={from}
-              onChange={event => onFromChange(event.target.value)}
+              onChange={(event) => onFromChange(event.target.value)}
               className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md"
             />
           </label>
@@ -207,7 +210,7 @@ function SalesPeriodFields({
               type="date"
               required
               value={to}
-              onChange={event => onToChange(event.target.value)}
+              onChange={(event) => onToChange(event.target.value)}
               className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md"
             />
           </label>
@@ -232,68 +235,68 @@ export default function ManagerView({
   onSaveDish,
   onToggleDish,
   onRefreshOrders,
-  busy
+  busy,
 }) {
   // Dish editor state
   const [editing, setEditing] = useState(null);
   const [mobileFormOpen, setMobileFormOpen] = useState(false);
   const [form, setForm] = useState({
-    name: '',
-    description: '',
-    category: 'Plats',
+    name: "",
+    description: "",
+    category: "Plats",
     price: 1500,
     available: true,
-    published: true
+    published: true,
   });
   const [categories, setCategories] = useState(DEFAULT_DISH_CATEGORIES);
-  const [categoryDraft, setCategoryDraft] = useState('');
-  const [categoryError, setCategoryError] = useState('');
+  const [categoryDraft, setCategoryDraft] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [categoryBusy, setCategoryBusy] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
   const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
-  const [imageError, setImageError] = useState('');
+  const [imagePreview, setImagePreview] = useState("");
+  const [imageError, setImageError] = useState("");
   const [removeImage, setRemoveImage] = useState(false);
   const imageInputRef = useRef(null);
   const imagePreviewRef = useRef(null);
   const dishNameInputRef = useRef(null);
 
-  const [dishSearch, setDishSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Toutes');
+  const [dishSearch, setDishSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Toutes");
 
   // Activity summary state
   const [summary, setSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
-  const [summaryError, setSummaryError] = useState('');
-  const [salesPeriod, setSalesPeriod] = useState('today');
+  const [summaryError, setSummaryError] = useState("");
+  const [salesPeriod, setSalesPeriod] = useState("today");
   const [salesFrom, setSalesFrom] = useState(() => brazzavilleDateKey());
   const [salesTo, setSalesTo] = useState(() => brazzavilleDateKey());
-  const [comparisonPeriod, setComparisonPeriod] = useState('yesterday');
+  const [comparisonPeriod, setComparisonPeriod] = useState("yesterday");
   const [comparisonFrom, setComparisonFrom] = useState(() =>
-    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000))
+    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000)),
   );
   const [comparisonTo, setComparisonTo] = useState(() =>
-    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000))
+    brazzavilleDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000)),
   );
   const [salesPage, setSalesPage] = useState(1);
   const [salesHistory, setSalesHistory] = useState(null);
   const [salesHistoryLoading, setSalesHistoryLoading] = useState(false);
-  const [salesHistoryError, setSalesHistoryError] = useState('');
+  const [salesHistoryError, setSalesHistoryError] = useState("");
   const salesHistoryRequestRef = useRef(0);
 
   // Team state
   const [team, setTeam] = useState([]);
   const [teamLoading, setTeamLoading] = useState(false);
   const [teamForm, setTeamForm] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'STAFF'
+    name: "",
+    email: "",
+    password: "",
+    role: "STAFF",
   });
   const [showTeamPass, setShowTeamPass] = useState(false);
-  const [teamError, setTeamError] = useState('');
-  const [teamSuccess, setTeamSuccess] = useState('');
+  const [teamError, setTeamError] = useState("");
+  const [teamSuccess, setTeamSuccess] = useState("");
   const [teamBusy, setTeamBusy] = useState(false);
 
   useEffect(() => {
@@ -304,12 +307,12 @@ export default function ManagerView({
 
   async function loadSummary() {
     setSummaryLoading(true);
-    setSummaryError('');
+    setSummaryError("");
     try {
-      const data = await apiRequest('/manager/summary', { token });
+      const data = await apiRequest("/manager/summary", { token });
       setSummary(data);
     } catch (e) {
-      setSummaryError(e.message || 'Impossible de charger le rapport du jour.');
+      setSummaryError(e.message || "Impossible de charger le rapport du jour.");
     } finally {
       setSummaryLoading(false);
     }
@@ -318,7 +321,7 @@ export default function ManagerView({
   async function loadSalesHistory() {
     const requestId = ++salesHistoryRequestRef.current;
     setSalesHistoryLoading(true);
-    setSalesHistoryError('');
+    setSalesHistoryError("");
     const query = salesHistoryQuery({
       period: salesPeriod,
       from: salesFrom,
@@ -326,21 +329,23 @@ export default function ManagerView({
       comparePeriod: comparisonPeriod,
       compareFrom: comparisonFrom,
       compareTo: comparisonTo,
-      page: salesPage
+      page: salesPage,
     });
     try {
-      const data = await apiRequest(`/manager/sales-history?${query}`, { token });
+      const data = await apiRequest(`/manager/sales-history?${query}`, {
+        token,
+      });
       if (requestId === salesHistoryRequestRef.current) {
         setSalesPage(data.pagination.page);
         setSalesHistory({
           ...data,
-          orders: data.orders
+          orders: data.orders,
         });
       }
     } catch (error) {
       if (requestId === salesHistoryRequestRef.current) {
         setSalesHistoryError(
-          error.message || 'Impossible de charger l’historique des ventes.'
+          error.message || "Impossible de charger l’historique des ventes.",
         );
       }
     } finally {
@@ -351,34 +356,36 @@ export default function ManagerView({
   }
 
   async function loadCategories() {
-    setCategoryError('');
+    setCategoryError("");
     try {
-      const data = await apiRequest('/manager/categories', { token });
-      setCategories(current => [...new Set([...data, ...current])]);
+      const data = await apiRequest("/manager/categories", { token });
+      setCategories((current) => [...new Set([...data, ...current])]);
     } catch (error) {
-      setCategoryError(error.message || 'Impossible de charger les catégories.');
+      setCategoryError(
+        error.message || "Impossible de charger les catégories.",
+      );
     }
   }
 
   async function createCategory() {
     const name = categoryDraft.trim();
     if (!name) {
-      setCategoryError('Indique le nom de la catégorie.');
+      setCategoryError("Indique le nom de la catégorie.");
       return;
     }
     setCategoryBusy(true);
-    setCategoryError('');
+    setCategoryError("");
     try {
-      const category = await apiRequest('/manager/categories', {
-        method: 'POST',
+      const category = await apiRequest("/manager/categories", {
+        method: "POST",
         token,
-        body: { name }
+        body: { name },
       });
-      setCategories(current => [...new Set([...current, category.name])]);
-      setForm(current => ({ ...current, category: category.name }));
-      setCategoryDraft('');
+      setCategories((current) => [...new Set([...current, category.name])]);
+      setForm((current) => ({ ...current, category: category.name }));
+      setCategoryDraft("");
     } catch (error) {
-      setCategoryError(error.message || 'Impossible de créer la catégorie.');
+      setCategoryError(error.message || "Impossible de créer la catégorie.");
     } finally {
       setCategoryBusy(false);
     }
@@ -386,30 +393,30 @@ export default function ManagerView({
 
   async function loadTeam() {
     setTeamLoading(true);
-    setTeamError('');
+    setTeamError("");
     try {
-      const data = await apiRequest('/manager/users', { token });
+      const data = await apiRequest("/manager/users", { token });
       setTeam(data);
     } catch (e) {
-      setTeamError(e.message || 'Impossible de charger les comptes équipe.');
+      setTeamError(e.message || "Impossible de charger les comptes équipe.");
     } finally {
       setTeamLoading(false);
     }
   }
 
   useEffect(() => {
-    if (managerTab !== 'Activité') return undefined;
+    if (managerTab !== "Activité") return undefined;
     loadSummary();
     const timer = window.setInterval(loadSummary, 30000);
     return () => window.clearInterval(timer);
   }, [managerTab, token]);
 
   useEffect(() => {
-    if (managerTab === 'Gestion des plats') loadCategories();
+    if (managerTab === "Gestion des plats") loadCategories();
   }, [managerTab, token]);
 
   useEffect(() => {
-    if (managerTab === 'Ventes & historique') loadSalesHistory();
+    if (managerTab === "Ventes & historique") loadSalesHistory();
   }, [
     managerTab,
     token,
@@ -419,11 +426,11 @@ export default function ManagerView({
     comparisonPeriod,
     comparisonFrom,
     comparisonTo,
-    salesPage
+    salesPage,
   ]);
 
   useEffect(() => {
-    if (managerTab === 'Équipe') loadTeam();
+    if (managerTab === "Équipe") loadTeam();
   }, [managerTab, token]);
 
   function clearImageSelection() {
@@ -432,8 +439,8 @@ export default function ManagerView({
       imagePreviewRef.current = null;
     }
     setImageFile(null);
-    setImagePreview('');
-    if (imageInputRef.current) imageInputRef.current.value = '';
+    setImagePreview("");
+    if (imageInputRef.current) imageInputRef.current.value = "";
   }
 
   function chooseDishImage(e) {
@@ -446,7 +453,7 @@ export default function ManagerView({
       file.size > MAX_DISH_IMAGE_BYTES
     ) {
       clearImageSelection();
-      setImageError('Choisis une image JPEG, PNG ou WebP de 5 Mo maximum.');
+      setImageError("Choisis une image JPEG, PNG ou WebP de 5 Mo maximum.");
       return;
     }
     clearImageSelection();
@@ -454,13 +461,13 @@ export default function ManagerView({
     imagePreviewRef.current = preview;
     setImageFile(file);
     setImagePreview(preview);
-    setImageError('');
+    setImageError("");
   }
 
   function openDishEditor(dish = null, { openMobile = false } = {}) {
     clearImageSelection();
-    setImageError('');
-    setFormError('');
+    setImageError("");
+    setFormError("");
     setRemoveImage(false);
     setEditing(dish);
     setForm(
@@ -471,16 +478,16 @@ export default function ManagerView({
             category: dish.cat,
             price: dish.price,
             available: dish.available !== false,
-            published: dish.published !== false
+            published: dish.published !== false,
           }
         : {
-            name: '',
-            description: '',
-            category: 'Plats',
+            name: "",
+            description: "",
+            category: "Plats",
             price: 1500,
             available: true,
-            published: true
-          }
+            published: true,
+          },
     );
     if (openMobile) setMobileFormOpen(true);
     window.setTimeout(() => dishNameInputRef.current?.focus(), 0);
@@ -488,14 +495,14 @@ export default function ManagerView({
 
   async function handleDishSubmit(e) {
     e.preventDefault();
-    setFormError('');
+    setFormError("");
     if (!form.name.trim()) {
-      setFormError('Le nom du plat est requis.');
+      setFormError("Le nom du plat est requis.");
       return;
     }
     const numericPrice = Number(form.price);
     if (!Number.isSafeInteger(numericPrice) || numericPrice < 100) {
-      setFormError('Indique un prix entier d’au moins 100 FCFA.');
+      setFormError("Indique un prix entier d’au moins 100 FCFA.");
       return;
     }
     const payload = {
@@ -504,11 +511,11 @@ export default function ManagerView({
       category: form.category,
       price: numericPrice,
       available: Boolean(form.available),
-      ...(editing ? { published: Boolean(form.published) } : {})
+      ...(editing ? { published: Boolean(form.published) } : {}),
     };
     const saved = await onSaveDish(payload, editing?.id, {
       imageFile,
-      removeImage
+      removeImage,
     });
     if (saved) {
       clearImageSelection();
@@ -516,12 +523,12 @@ export default function ManagerView({
       setMobileFormOpen(false);
       if (!editing) {
         setForm({
-          name: '',
-          description: '',
-          category: 'Plats',
+          name: "",
+          description: "",
+          category: "Plats",
           price: 1500,
           available: true,
-          published: true
+          published: true,
         });
       }
     }
@@ -529,30 +536,32 @@ export default function ManagerView({
 
   async function createTeam(e) {
     e.preventDefault();
-    setTeamError('');
-    setTeamSuccess('');
+    setTeamError("");
+    setTeamSuccess("");
     if (!teamForm.name.trim() || !teamForm.email.trim()) {
-      setTeamError('Nom complet et adresse e-mail requis.');
+      setTeamError("Nom complet et adresse e-mail requis.");
       return;
     }
     if ([...teamForm.password].length < 8) {
-      setTeamError('Le mot de passe temporaire doit contenir au moins 8 caractères.');
+      setTeamError(
+        "Le mot de passe temporaire doit contenir au moins 8 caractères.",
+      );
       return;
     }
     setTeamBusy(true);
     try {
-      await apiRequest('/manager/users', {
-        method: 'POST',
+      await apiRequest("/manager/users", {
+        method: "POST",
         token,
         body: {
           name: teamForm.name.trim(),
           email: teamForm.email.trim(),
           password: teamForm.password,
-          role: teamForm.role
-        }
+          role: teamForm.role,
+        },
       });
-      setTeamForm({ name: '', email: '', password: '', role: 'STAFF' });
-      setTeamSuccess('Compte créé avec succès.');
+      setTeamForm({ name: "", email: "", password: "", role: "STAFF" });
+      setTeamSuccess("Compte créé avec succès.");
       await loadTeam();
     } catch (err) {
       setTeamError(err.message);
@@ -563,15 +572,15 @@ export default function ManagerView({
 
   async function updateTeam(user, patch) {
     setTeamBusy(true);
-    setTeamError('');
-    setTeamSuccess('');
+    setTeamError("");
+    setTeamSuccess("");
     try {
       await apiRequest(`/manager/users/${user.id}`, {
-        method: 'PATCH',
+        method: "PATCH",
         token,
-        body: patch
+        body: patch,
       });
-      setTeamSuccess('Compte mis à jour.');
+      setTeamSuccess("Compte mis à jour.");
       await loadTeam();
     } catch (err) {
       setTeamError(err.message);
@@ -581,40 +590,39 @@ export default function ManagerView({
   }
 
   const publishedCount = useMemo(
-    () => products.filter(p => p.published).length,
-    [products]
+    () => products.filter((p) => p.published).length,
+    [products],
   );
   const availableCount = useMemo(
-    () => products.filter(p => p.published && p.available).length,
-    [products]
+    () => products.filter((p) => p.published && p.available).length,
+    [products],
   );
   const hiddenCount = useMemo(
-    () => products.filter(p => !p.published).length,
-    [products]
+    () => products.filter((p) => !p.published).length,
+    [products],
   );
 
   const filteredDishes = useMemo(() => {
-    const q = dishSearch.trim().toLocaleLowerCase('fr');
+    const q = dishSearch.trim().toLocaleLowerCase("fr");
     if (!q) return products;
-    return products.filter(p =>
-      `${p.name} ${p.desc} ${p.cat}`.toLocaleLowerCase('fr').includes(q)
+    return products.filter((p) =>
+      `${p.name} ${p.desc} ${p.cat}`.toLocaleLowerCase("fr").includes(q),
     );
   }, [products, dishSearch]);
 
   const categoryOptions = useMemo(() => {
     const list = [...new Set([...DEFAULT_DISH_CATEGORIES, ...categories])];
-    if (form.category && !list.includes(form.category)) list.push(form.category);
+    if (form.category && !list.includes(form.category))
+      list.push(form.category);
     return list;
   }, [categories, form.category]);
 
   const managerOrders = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('fr');
-    return orders.filter(o => {
-      if (statusFilter !== 'Toutes' && o.status !== statusFilter) return false;
+    const q = query.trim().toLocaleLowerCase("fr");
+    return orders.filter((o) => {
+      if (statusFilter !== "Toutes" && o.status !== statusFilter) return false;
       if (!q) return true;
-      return `${o.displayId} ${o.student}`
-        .toLocaleLowerCase('fr')
-        .includes(q);
+      return `${o.displayId} ${o.student}`.toLocaleLowerCase("fr").includes(q);
     });
   }, [orders, statusFilter, query]);
 
@@ -622,36 +630,40 @@ export default function ManagerView({
   const salesSummary = salesHistory?.summary;
   const salesComparison = salesHistory?.comparison;
   const salesDifference = salesComparison
-    ? `${salesComparison.difference > 0 ? '+' : ''}${money(salesComparison.difference)}`
-    : '—';
+    ? `${salesComparison.difference > 0 ? "+" : ""}${money(salesComparison.difference)}`
+    : "—";
   const salesPercentage =
     salesComparison?.percentage === null
-      ? '— (base de comparaison nulle)'
+      ? "— (base de comparaison nulle)"
       : salesComparison
-      ? `${salesComparison.percentage > 0 ? '+' : ''}${salesComparison.percentage.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
-      : '—';
+        ? `${salesComparison.percentage > 0 ? "+" : ""}${salesComparison.percentage.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`
+        : "—";
   const salesBreakdowns = [
     {
-      key: 'categories',
-      title: 'Ventes par catégorie',
+      key: "categories",
+      title: "Ventes par catégorie",
       rows: salesHistory?.categories || [],
-      name: row => row.category
+      name: (row) => row.category,
     },
     {
-      key: 'products',
-      title: 'Ventes par produit',
+      key: "products",
+      title: "Ventes par produit",
       rows: salesHistory?.products || [],
-      name: row => row.name
-    }
+      name: (row) => row.name,
+    },
   ];
   const currentPreviewUrl =
-    imagePreview || (!removeImage ? editing?.imageUrl || '' : '');
+    imagePreview || (!removeImage ? editing?.imageUrl || "" : "");
 
   const dishEditorForm = (
-    <form onSubmit={handleDishSubmit} noValidate className="flex flex-col gap-md">
+    <form
+      onSubmit={handleDishSubmit}
+      noValidate
+      className="flex flex-col gap-md"
+    >
       <div className="flex items-center justify-between gap-sm">
         <h2 className="font-headline text-headline-sm text-on-surface">
-          {editing ? 'Modifier le plat' : 'Ajouter un plat'}
+          {editing ? "Modifier le plat" : "Ajouter un plat"}
         </h2>
         {editing && (
           <button
@@ -676,9 +688,9 @@ export default function ManagerView({
           required
           maxLength={120}
           value={form.name}
-          onChange={e => {
+          onChange={(e) => {
             setForm({ ...form, name: e.target.value });
-            setFormError('');
+            setFormError("");
           }}
           placeholder="Ex. Pain poulet grillé"
           className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -693,7 +705,7 @@ export default function ManagerView({
           rows={2}
           maxLength={500}
           value={form.description}
-          onChange={e => setForm({ ...form, description: e.target.value })}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
           placeholder="Ingrédients principaux…"
           className="w-full px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
         />
@@ -706,10 +718,10 @@ export default function ManagerView({
           </span>
           <select
             value={form.category}
-            onChange={e => setForm({ ...form, category: e.target.value })}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
             className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           >
-            {categoryOptions.map(cat => (
+            {categoryOptions.map((cat) => (
               <option key={cat} value={cat}>
                 {categoryLabel(cat)}
               </option>
@@ -730,12 +742,12 @@ export default function ManagerView({
               type="text"
               maxLength={40}
               value={categoryDraft}
-              onChange={event => {
+              onChange={(event) => {
                 setCategoryDraft(event.target.value);
-                setCategoryError('');
+                setCategoryError("");
               }}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
                   event.preventDefault();
                   createCategory();
                 }
@@ -769,12 +781,12 @@ export default function ManagerView({
             min={100}
             step={50}
             value={form.price}
-            onChange={e => {
+            onChange={(e) => {
               setForm({
                 ...form,
-                price: e.target.value === '' ? '' : Number(e.target.value)
+                price: e.target.value === "" ? "" : Number(e.target.value),
               });
-              setFormError('');
+              setFormError("");
             }}
             className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-body-md tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
@@ -790,15 +802,15 @@ export default function ManagerView({
           {currentPreviewUrl ? (
             <DishImage
               src={currentPreviewUrl}
-              alt={`Aperçu de ${form.name || 'l’image du plat'}`}
+              alt={`Aperçu de ${form.name || "l’image du plat"}`}
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-xs text-outline p-md text-center">
               <Icon name="image" className="text-[28px]" />
               <span className="font-body text-body-sm text-on-surface-variant">
                 {removeImage
-                  ? 'L’image actuelle sera retirée à l’enregistrement.'
-                  : 'Aucune image sélectionnée.'}
+                  ? "L’image actuelle sera retirée à l’enregistrement."
+                  : "Aucune image sélectionnée."}
               </span>
             </div>
           )}
@@ -809,8 +821,8 @@ export default function ManagerView({
             <Icon name="upload" className="text-[18px]" />
             <span>
               {currentPreviewUrl
-                ? 'Remplacer l’image'
-                : 'Choisir depuis l’appareil'}
+                ? "Remplacer l’image"
+                : "Choisir depuis l’appareil"}
             </span>
             <input
               ref={imageInputRef}
@@ -845,12 +857,12 @@ export default function ManagerView({
                 }
               }}
               className={`min-h-[40px] px-sm py-xs font-body text-label-sm underline ${
-                removeImage ? 'text-primary' : 'text-error'
+                removeImage ? "text-primary" : "text-error"
               }`}
             >
               {removeImage
-                ? 'Conserver l’image actuelle'
-                : 'Retirer l’image actuelle'}
+                ? "Conserver l’image actuelle"
+                : "Retirer l’image actuelle"}
             </button>
           )}
         </div>
@@ -868,7 +880,7 @@ export default function ManagerView({
           <input
             type="checkbox"
             checked={form.available}
-            onChange={e => setForm({ ...form, available: e.target.checked })}
+            onChange={(e) => setForm({ ...form, available: e.target.checked })}
             className="w-[20px] h-[20px] rounded text-primary border-outline-variant focus:ring-primary"
           />
         </label>
@@ -880,7 +892,9 @@ export default function ManagerView({
             <input
               type="checkbox"
               checked={form.published}
-              onChange={e => setForm({ ...form, published: e.target.checked })}
+              onChange={(e) =>
+                setForm({ ...form, published: e.target.checked })
+              }
               className="w-[20px] h-[20px] rounded text-primary border-outline-variant focus:ring-primary"
             />
           </label>
@@ -893,10 +907,10 @@ export default function ManagerView({
         className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50"
       >
         {busy
-          ? 'Enregistrement…'
+          ? "Enregistrement…"
           : editing
-          ? 'Enregistrer les modifications'
-          : 'Enregistrer le plat'}
+            ? "Enregistrer les modifications"
+            : "Enregistrer le plat"}
       </button>
     </form>
   );
@@ -912,7 +926,7 @@ export default function ManagerView({
             </div>
             <div className="min-w-0">
               <span className="font-headline text-title-md lg:text-title-lg text-on-surface block truncate">
-                Cantine ESGAE · Gestion MANAGER
+                Chez Mr Raoul· Gestion MANAGER
               </span>
               <span className="font-body text-body-sm text-on-surface-variant block truncate">
                 {displayName} · Catalogue, activité et équipe
@@ -952,12 +966,12 @@ export default function ManagerView({
           className="flex items-center gap-xs overflow-x-auto pb-xs max-w-full"
         >
           {[
-            { id: 'Activité', icon: 'analytics' },
-            { id: 'Gestion des plats', icon: 'restaurant_menu' },
-            { id: 'Commandes', icon: 'receipt_long' },
-            { id: 'Ventes & historique', icon: 'payments' },
-            { id: 'Équipe', icon: 'group' }
-          ].map(tab => {
+            { id: "Activité", icon: "analytics" },
+            { id: "Gestion des plats", icon: "restaurant_menu" },
+            { id: "Commandes", icon: "receipt_long" },
+            { id: "Ventes & historique", icon: "payments" },
+            { id: "Équipe", icon: "group" },
+          ].map((tab) => {
             const active = managerTab === tab.id;
             return (
               <button
@@ -969,8 +983,8 @@ export default function ManagerView({
                 }}
                 className={`shrink-0 min-h-[44px] px-md py-xs rounded-full font-body text-label-md inline-flex items-center gap-xs ${
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary'
+                    ? "bg-primary text-on-primary"
+                    : "bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary"
                 }`}
               >
                 <Icon name={tab.icon} className="text-[18px]" />
@@ -981,7 +995,7 @@ export default function ManagerView({
         </nav>
 
         {/* TAB 1: ACTIVITÉ */}
-        {managerTab === 'Activité' && (
+        {managerTab === "Activité" && (
           <section className="flex flex-col gap-lg">
             <div className="flex flex-wrap items-center justify-between gap-md">
               <div>
@@ -989,10 +1003,10 @@ export default function ManagerView({
                   Rapport du jour
                 </h1>
                 <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                  {new Date().toLocaleDateString('fr-FR', {
-                    timeZone: 'Africa/Brazzaville',
-                    dateStyle: 'full'
-                  })}{' '}
+                  {new Date().toLocaleDateString("fr-FR", {
+                    timeZone: "Africa/Brazzaville",
+                    dateStyle: "full",
+                  })}{" "}
                   · Brazzaville
                 </p>
               </div>
@@ -1003,7 +1017,7 @@ export default function ManagerView({
                 className="min-h-[44px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm inline-flex items-center gap-xs hover:border-primary disabled:opacity-50"
               >
                 <Icon name="refresh" className="text-[18px]" />
-                <span>{summaryLoading ? 'Actualisation…' : 'Actualiser'}</span>
+                <span>{summaryLoading ? "Actualisation…" : "Actualiser"}</span>
               </button>
             </div>
 
@@ -1023,26 +1037,26 @@ export default function ManagerView({
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-md">
                   {[
                     {
-                      label: 'Ventes encaissées',
+                      label: "Ventes encaissées",
                       value: money(summary?.todaySales || 0),
-                      accent: 'text-primary'
+                      accent: "text-primary",
                     },
                     {
-                      label: 'Commandes payées',
+                      label: "Commandes payées",
                       value: summary?.paidOrders || 0,
-                      accent: 'text-on-surface'
+                      accent: "text-on-surface",
                     },
                     {
-                      label: 'Commandes annulées',
+                      label: "Commandes annulées",
                       value: summary?.cancelledOrders || 0,
-                      accent: 'text-on-surface-variant'
+                      accent: "text-on-surface-variant",
                     },
                     {
-                      label: 'Commandes aujourd’hui',
+                      label: "Commandes aujourd’hui",
                       value: dailyOrders.length,
-                      accent: 'text-on-surface'
-                    }
-                  ].map(kpi => (
+                      accent: "text-on-surface",
+                    },
+                  ].map((kpi) => (
                     <article
                       key={kpi.label}
                       className="bg-surface-container-lowest border border-outline-variant rounded-lg p-md shadow-card flex flex-col gap-xs"
@@ -1081,7 +1095,7 @@ export default function ManagerView({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                            {summary.topProducts.map(p => (
+                            {summary.topProducts.map((p) => (
                               <tr key={p.dishId}>
                                 <td className="p-md font-semibold text-on-surface">
                                   {p.name}
@@ -1104,10 +1118,10 @@ export default function ManagerView({
                     <h2 className="font-headline text-title-md text-on-surface pb-xs border-b border-outline-variant">
                       Commandes du jour par statut
                     </h2>
-                    {ORDER_STATUS_CODES.map(code => {
+                    {ORDER_STATUS_CODES.map((code) => {
                       const count =
-                        summary?.statuses?.find(x => x.status === code)?._count
-                          ?._all || 0;
+                        summary?.statuses?.find((x) => x.status === code)
+                          ?._count?._all || 0;
                       return (
                         <div
                           key={code}
@@ -1140,7 +1154,7 @@ export default function ManagerView({
         )}
 
         {/* TAB 2: GESTION DES PLATS (Stitch Catalogue + Éditeur) */}
-        {managerTab === 'Gestion des plats' && (
+        {managerTab === "Gestion des plats" && (
           <section className="flex flex-col gap-lg">
             {/* Mobile Dedicated Form View */}
             {mobileFormOpen && (
@@ -1159,7 +1173,7 @@ export default function ManagerView({
 
             <div
               className={`grid grid-cols-1 lg:grid-cols-12 gap-xl items-start ${
-                mobileFormOpen ? 'hidden lg:grid' : 'grid'
+                mobileFormOpen ? "hidden lg:grid" : "grid"
               }`}
             >
               {/* Left 7 cols: Counters + Catalogue */}
@@ -1223,7 +1237,7 @@ export default function ManagerView({
                     id="mgr-dish-search"
                     type="search"
                     value={dishSearch}
-                    onChange={e => setDishSearch(e.target.value)}
+                    onChange={(e) => setDishSearch(e.target.value)}
                     placeholder="Rechercher un plat…"
                     className="w-full min-h-[44px] pl-11 pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
@@ -1252,13 +1266,13 @@ export default function ManagerView({
                     title="Aucun plat trouvé"
                     description="Aucun plat ne correspond à ta recherche."
                     actionLabel="Effacer la recherche"
-                    onAction={() => setDishSearch('')}
+                    onAction={() => setDishSearch("")}
                   />
                 ) : (
                   <>
                     {/* Mobile Dish Cards */}
                     <div className="flex flex-col gap-sm md:hidden">
-                      {filteredDishes.map(dish => (
+                      {filteredDishes.map((dish) => (
                         <article
                           key={dish.id}
                           className="bg-surface-container-lowest border border-outline-variant rounded-lg p-md shadow-card flex flex-col gap-sm"
@@ -1276,7 +1290,7 @@ export default function ManagerView({
                                 {dish.name}
                               </h2>
                               <span className="font-body text-body-sm text-on-surface-variant block">
-                                {categoryLabel(dish.cat)} ·{' '}
+                                {categoryLabel(dish.cat)} ·{" "}
                                 <strong className="font-mono text-primary tabular-nums">
                                   {money(dish.price)}
                                 </strong>
@@ -1285,40 +1299,40 @@ export default function ManagerView({
                             <span
                               className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm shrink-0 ${
                                 dish.available
-                                  ? 'bg-success-container text-on-success-container'
-                                  : 'bg-error-container text-on-error-container'
+                                  ? "bg-success-container text-on-success-container"
+                                  : "bg-error-container text-on-error-container"
                               }`}
                             >
                               <Icon
-                                name={dish.available ? 'check_circle' : 'block'}
+                                name={dish.available ? "check_circle" : "block"}
                                 className="text-[15px]"
                               />
                               <span>
-                                {dish.available ? 'Disponible' : 'Épuisé'}
+                                {dish.available ? "Disponible" : "Épuisé"}
                               </span>
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-outline-variant">
                             <span className="font-body text-body-sm text-on-surface-variant">
-                              {dish.published ? 'Publié au menu' : 'Masqué'}
+                              {dish.published ? "Publié au menu" : "Masqué"}
                             </span>
                             <div className="flex flex-wrap items-center gap-xs">
                               <button
                                 type="button"
                                 disabled={busy || !online}
-                                onClick={() => onToggleDish(dish, 'published')}
+                                onClick={() => onToggleDish(dish, "published")}
                                 className="min-h-[38px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
                               >
-                                {dish.published ? 'Masquer' : 'Publier'}
+                                {dish.published ? "Masquer" : "Publier"}
                               </button>
                               <button
                                 type="button"
                                 disabled={busy || !online}
-                                onClick={() => onToggleDish(dish, 'available')}
+                                onClick={() => onToggleDish(dish, "available")}
                                 className="min-h-[38px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
                               >
-                                {dish.available ? 'Épuisé' : 'Disponible'}
+                                {dish.available ? "Épuisé" : "Disponible"}
                               </button>
                               <button
                                 type="button"
@@ -1348,15 +1362,15 @@ export default function ManagerView({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                          {filteredDishes.map(dish => {
+                          {filteredDishes.map((dish) => {
                             const isSelected = editing?.id === dish.id;
                             return (
                               <tr
                                 key={dish.id}
                                 className={
                                   isSelected
-                                    ? 'bg-secondary-container/40'
-                                    : 'hover:bg-surface-container-low/50'
+                                    ? "bg-secondary-container/40"
+                                    : "hover:bg-surface-container-low/50"
                                 }
                               >
                                 <td className="p-md">
@@ -1373,8 +1387,8 @@ export default function ManagerView({
                                         {dish.name}
                                       </span>
                                       <span className="font-body text-body-sm text-on-surface-variant block">
-                                        {categoryLabel(dish.cat)} ·{' '}
-                                        {dish.published ? 'Publié' : 'Masqué'}
+                                        {categoryLabel(dish.cat)} ·{" "}
+                                        {dish.published ? "Publié" : "Masqué"}
                                       </span>
                                     </div>
                                   </div>
@@ -1386,20 +1400,20 @@ export default function ManagerView({
                                   <span
                                     className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm whitespace-nowrap ${
                                       dish.available
-                                        ? 'bg-success-container text-on-success-container'
-                                        : 'bg-error-container text-on-error-container'
+                                        ? "bg-success-container text-on-success-container"
+                                        : "bg-error-container text-on-error-container"
                                     }`}
                                   >
                                     <Icon
                                       name={
                                         dish.available
-                                          ? 'check_circle'
-                                          : 'block'
+                                          ? "check_circle"
+                                          : "block"
                                       }
                                       className="text-[15px]"
                                     />
                                     <span>
-                                      {dish.available ? 'Disponible' : 'Épuisé'}
+                                      {dish.available ? "Disponible" : "Épuisé"}
                                     </span>
                                   </span>
                                 </td>
@@ -1409,21 +1423,21 @@ export default function ManagerView({
                                       type="button"
                                       disabled={busy || !online}
                                       onClick={() =>
-                                        onToggleDish(dish, 'published')
+                                        onToggleDish(dish, "published")
                                       }
                                       className="min-h-[36px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm hover:border-primary disabled:opacity-50"
                                     >
-                                      {dish.published ? 'Masquer' : 'Publier'}
+                                      {dish.published ? "Masquer" : "Publier"}
                                     </button>
                                     <button
                                       type="button"
                                       disabled={busy || !online}
                                       onClick={() =>
-                                        onToggleDish(dish, 'available')
+                                        onToggleDish(dish, "available")
                                       }
                                       className="min-h-[36px] px-sm py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm hover:border-primary disabled:opacity-50"
                                     >
-                                      {dish.available ? 'Épuisé' : 'Dispo'}
+                                      {dish.available ? "Épuisé" : "Dispo"}
                                     </button>
                                     <button
                                       type="button"
@@ -1454,7 +1468,7 @@ export default function ManagerView({
         )}
 
         {/* TAB 3: COMMANDES */}
-        {managerTab === 'Commandes' && (
+        {managerTab === "Commandes" && (
           <section className="flex flex-col gap-md">
             <div className="flex flex-wrap items-center justify-between gap-md">
               <div>
@@ -1482,13 +1496,13 @@ export default function ManagerView({
                 aria-label="Filtrer par statut"
               >
                 {[
-                  'Toutes',
-                  'En attente',
-                  'En préparation',
-                  'Prête',
-                  'Récupérée et payée',
-                  'Annulée'
-                ].map(s => {
+                  "Toutes",
+                  "En attente",
+                  "En préparation",
+                  "Prête",
+                  "Récupérée et payée",
+                  "Annulée",
+                ].map((s) => {
                   const active = statusFilter === s;
                   return (
                     <button
@@ -1498,8 +1512,8 @@ export default function ManagerView({
                       onClick={() => setStatusFilter(s)}
                       className={`shrink-0 min-h-[40px] px-md py-xs rounded-full font-body text-label-sm ${
                         active
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary'
+                          ? "bg-primary text-on-primary"
+                          : "bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary"
                       }`}
                     >
                       {s}
@@ -1520,7 +1534,7 @@ export default function ManagerView({
                   id="mgr-order-search"
                   type="search"
                   value={query}
-                  onChange={e => setQuery(e.target.value)}
+                  onChange={(e) => setQuery(e.target.value)}
                   placeholder="Numéro ou nom de l’étudiant…"
                   className="w-full min-h-[44px] pl-11 pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
@@ -1533,15 +1547,17 @@ export default function ManagerView({
                 title="Aucune commande à afficher"
                 description={
                   orders.length === 0
-                    ? 'Aucune commande n’a encore été passée.'
-                    : 'Aucune commande ne correspond aux filtres sélectionnés.'
+                    ? "Aucune commande n’a encore été passée."
+                    : "Aucune commande ne correspond aux filtres sélectionnés."
                 }
-                actionLabel={orders.length > 0 ? 'Effacer les filtres' : undefined}
+                actionLabel={
+                  orders.length > 0 ? "Effacer les filtres" : undefined
+                }
                 onAction={
                   orders.length > 0
                     ? () => {
-                        setStatusFilter('Toutes');
-                        setQuery('');
+                        setStatusFilter("Toutes");
+                        setQuery("");
                       }
                     : undefined
                 }
@@ -1558,7 +1574,7 @@ export default function ManagerView({
         )}
 
         {/* TAB 4: VENTES & HISTORIQUE */}
-        {managerTab === 'Ventes & historique' && (
+        {managerTab === "Ventes & historique" && (
           <section className="flex flex-col gap-md">
             <div>
               <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
@@ -1574,17 +1590,17 @@ export default function ManagerView({
                 id="sales-primary"
                 label="Période à consulter"
                 period={salesPeriod}
-                onPeriodChange={value => {
+                onPeriodChange={(value) => {
                   setSalesPeriod(value);
                   setSalesPage(1);
                 }}
                 from={salesFrom}
                 to={salesTo}
-                onFromChange={value => {
+                onFromChange={(value) => {
                   setSalesFrom(value);
                   setSalesPage(1);
                 }}
-                onToChange={value => {
+                onToChange={(value) => {
                   setSalesTo(value);
                   setSalesPage(1);
                 }}
@@ -1593,17 +1609,17 @@ export default function ManagerView({
                 id="sales-comparison"
                 label="Comparer avec"
                 period={comparisonPeriod}
-                onPeriodChange={value => {
+                onPeriodChange={(value) => {
                   setComparisonPeriod(value);
                   setSalesPage(1);
                 }}
                 from={comparisonFrom}
                 to={comparisonTo}
-                onFromChange={value => {
+                onFromChange={(value) => {
                   setComparisonFrom(value);
                   setSalesPage(1);
                 }}
-                onToChange={value => {
+                onToChange={(value) => {
                   setComparisonTo(value);
                   setSalesPage(1);
                 }}
@@ -1625,21 +1641,21 @@ export default function ManagerView({
                   {[
                     {
                       label: `Total vendu (${salesSummary.from} au ${salesSummary.to})`,
-                      value: money(salesSummary.total)
+                      value: money(salesSummary.total),
                     },
                     {
-                      label: 'Commandes encaissées',
-                      value: salesSummary.orderCount
+                      label: "Commandes encaissées",
+                      value: salesSummary.orderCount,
                     },
                     {
                       label: `Différence vs ${salesComparison.from} au ${salesComparison.to}`,
-                      value: salesDifference
+                      value: salesDifference,
                     },
                     {
-                      label: 'Évolution',
-                      value: salesPercentage
-                    }
-                  ].map(metric => (
+                      label: "Évolution",
+                      value: salesPercentage,
+                    },
+                  ].map((metric) => (
                     <article
                       key={metric.label}
                       className="bg-surface-container-lowest border border-outline-variant rounded-lg p-md shadow-card flex flex-col gap-xs"
@@ -1655,7 +1671,7 @@ export default function ManagerView({
                 </div>
 
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-md">
-                  {salesBreakdowns.map(section => (
+                  {salesBreakdowns.map((section) => (
                     <section
                       key={section.key}
                       className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-card"
@@ -1680,8 +1696,14 @@ export default function ManagerView({
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                              {section.rows.map(row => (
-                                <tr key={section.key === 'products' ? row.dishId : row.category}>
+                              {section.rows.map((row) => (
+                                <tr
+                                  key={
+                                    section.key === "products"
+                                      ? row.dishId
+                                      : row.category
+                                  }
+                                >
                                   <td className="p-md font-semibold text-on-surface">
                                     {section.name(row)}
                                   </td>
@@ -1723,15 +1745,21 @@ export default function ManagerView({
                   {salesHistory.pagination.total > 0 && (
                     <div className="flex items-center justify-between gap-sm p-md border-t border-outline-variant">
                       <span className="font-body text-body-sm text-on-surface-variant">
-                        Page {salesHistory.pagination.page} sur {salesHistory.pagination.pageCount}
-                        {' · '}
+                        Page {salesHistory.pagination.page} sur{" "}
+                        {salesHistory.pagination.pageCount}
+                        {" · "}
                         {salesHistory.pagination.total} commandes
                       </span>
                       <div className="flex gap-xs">
                         <button
                           type="button"
-                          disabled={salesHistory.pagination.page <= 1 || salesHistoryLoading}
-                          onClick={() => setSalesPage(page => Math.max(1, page - 1))}
+                          disabled={
+                            salesHistory.pagination.page <= 1 ||
+                            salesHistoryLoading
+                          }
+                          onClick={() =>
+                            setSalesPage((page) => Math.max(1, page - 1))
+                          }
                           className="min-h-[40px] px-md rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
                         >
                           Précédent
@@ -1739,10 +1767,11 @@ export default function ManagerView({
                         <button
                           type="button"
                           disabled={
-                            salesHistory.pagination.page >= salesHistory.pagination.pageCount ||
+                            salesHistory.pagination.page >=
+                              salesHistory.pagination.pageCount ||
                             salesHistoryLoading
                           }
-                          onClick={() => setSalesPage(page => page + 1)}
+                          onClick={() => setSalesPage((page) => page + 1)}
                           className="min-h-[40px] px-md rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm disabled:opacity-50"
                         >
                           Suivant
@@ -1757,7 +1786,7 @@ export default function ManagerView({
         )}
 
         {/* TAB 5: ÉQUIPE */}
-        {managerTab === 'Équipe' && (
+        {managerTab === "Équipe" && (
           <section className="flex flex-col gap-lg">
             <div>
               <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
@@ -1793,7 +1822,7 @@ export default function ManagerView({
                     required
                     maxLength={100}
                     value={teamForm.name}
-                    onChange={e =>
+                    onChange={(e) =>
                       setTeamForm({ ...teamForm, name: e.target.value })
                     }
                     className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1809,7 +1838,7 @@ export default function ManagerView({
                     required
                     maxLength={254}
                     value={teamForm.email}
-                    onChange={e =>
+                    onChange={(e) =>
                       setTeamForm({ ...teamForm, email: e.target.value })
                     }
                     className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1826,12 +1855,12 @@ export default function ManagerView({
                   <div className="relative flex items-center">
                     <input
                       id="team-temp-password"
-                      type={showTeamPass ? 'text' : 'password'}
+                      type={showTeamPass ? "text" : "password"}
                       required
                       minLength={8}
                       maxLength={64}
                       value={teamForm.password}
-                      onChange={e =>
+                      onChange={(e) =>
                         setTeamForm({ ...teamForm, password: e.target.value })
                       }
                       placeholder="Minimum 8 caractères"
@@ -1839,16 +1868,16 @@ export default function ManagerView({
                     />
                     <button
                       type="button"
-                      onClick={() => setShowTeamPass(v => !v)}
+                      onClick={() => setShowTeamPass((v) => !v)}
                       aria-label={
                         showTeamPass
-                          ? 'Masquer le mot de passe'
-                          : 'Afficher le mot de passe'
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
                       }
                       className="absolute right-1 w-[40px] h-[40px] rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                     >
                       <Icon
-                        name={showTeamPass ? 'visibility_off' : 'visibility'}
+                        name={showTeamPass ? "visibility_off" : "visibility"}
                         className="text-[20px]"
                       />
                     </button>
@@ -1865,7 +1894,7 @@ export default function ManagerView({
                   </span>
                   <select
                     value={teamForm.role}
-                    onChange={e =>
+                    onChange={(e) =>
                       setTeamForm({ ...teamForm, role: e.target.value })
                     }
                     className="w-full min-h-[44px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1880,7 +1909,7 @@ export default function ManagerView({
                   disabled={teamBusy || !online}
                   className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50"
                 >
-                  {teamBusy ? 'Création…' : 'Créer le compte'}
+                  {teamBusy ? "Création…" : "Créer le compte"}
                 </button>
               </form>
 
@@ -1911,7 +1940,7 @@ export default function ManagerView({
                   <>
                     {/* Mobile Cards */}
                     <div className="flex flex-col gap-sm p-md md:hidden">
-                      {team.map(u => (
+                      {team.map((u) => (
                         <article
                           key={u.id}
                           className="bg-surface-container-low border border-outline-variant rounded-md p-md flex flex-col gap-sm"
@@ -1928,26 +1957,29 @@ export default function ManagerView({
                             <span
                               className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm shrink-0 ${
                                 u.isActive
-                                  ? 'bg-success-container text-on-success-container'
-                                  : 'bg-error-container text-on-error-container'
+                                  ? "bg-success-container text-on-success-container"
+                                  : "bg-error-container text-on-error-container"
                               }`}
                             >
                               <Icon
-                                name={u.isActive ? 'check_circle' : 'block'}
+                                name={u.isActive ? "check_circle" : "block"}
                                 className="text-[15px]"
                               />
-                              <span>{u.isActive ? 'Actif' : 'Désactivé'}</span>
+                              <span>{u.isActive ? "Actif" : "Désactivé"}</span>
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-sm pt-xs border-t border-outline-variant">
-                            <label className="sr-only" htmlFor={`role-m-${u.id}`}>
+                            <label
+                              className="sr-only"
+                              htmlFor={`role-m-${u.id}`}
+                            >
                               Rôle de {u.name}
                             </label>
                             <select
                               id={`role-m-${u.id}`}
                               value={u.role}
                               disabled={teamBusy || !online}
-                              onChange={e =>
+                              onChange={(e) =>
                                 updateTeam(u, { role: e.target.value })
                               }
                               className="min-h-[40px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-sm"
@@ -1963,7 +1995,7 @@ export default function ManagerView({
                               }
                               className="min-h-[40px] px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm"
                             >
-                              {u.isActive ? 'Désactiver' : 'Réactiver'}
+                              {u.isActive ? "Désactiver" : "Réactiver"}
                             </button>
                           </div>
                         </article>
@@ -1983,7 +2015,7 @@ export default function ManagerView({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                          {team.map(u => (
+                          {team.map((u) => (
                             <tr key={u.id}>
                               <td className="p-md font-semibold text-on-surface">
                                 {u.name}
@@ -2002,7 +2034,7 @@ export default function ManagerView({
                                   id={`role-d-${u.id}`}
                                   value={u.role}
                                   disabled={teamBusy || !online}
-                                  onChange={e =>
+                                  onChange={(e) =>
                                     updateTeam(u, { role: e.target.value })
                                   }
                                   className="min-h-[38px] px-sm rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-sm"
@@ -2015,18 +2047,16 @@ export default function ManagerView({
                                 <span
                                   className={`inline-flex items-center gap-xs px-sm py-xs rounded-full font-body text-label-sm ${
                                     u.isActive
-                                      ? 'bg-success-container text-on-success-container'
-                                      : 'bg-error-container text-on-error-container'
+                                      ? "bg-success-container text-on-success-container"
+                                      : "bg-error-container text-on-error-container"
                                   }`}
                                 >
                                   <Icon
-                                    name={
-                                      u.isActive ? 'check_circle' : 'block'
-                                    }
+                                    name={u.isActive ? "check_circle" : "block"}
                                     className="text-[15px]"
                                   />
                                   <span>
-                                    {u.isActive ? 'Actif' : 'Désactivé'}
+                                    {u.isActive ? "Actif" : "Désactivé"}
                                   </span>
                                 </span>
                               </td>
@@ -2039,7 +2069,7 @@ export default function ManagerView({
                                   }
                                   className="min-h-[38px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm hover:border-primary disabled:opacity-50"
                                 >
-                                  {u.isActive ? 'Désactiver' : 'Réactiver'}
+                                  {u.isActive ? "Désactiver" : "Réactiver"}
                                 </button>
                               </td>
                             </tr>

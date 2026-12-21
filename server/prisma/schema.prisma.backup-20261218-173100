@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  STAFF
+  MANAGER
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  READY
+  PAID
+  CANCELLED
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  passwordHash     String
+  name             String
+  role             Role              @default(STUDENT)
+  emailVerifiedAt  DateTime?         @default(now())
+  createdAt        DateTime          @default(now())
+  orders           Order[]
+  pushSubscriptions PushSubscription[]
+  emailVerificationToken EmailVerificationToken?
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Dish {
+  id          String      @id @default(cuid())
+  name        String
+  description String      @default("")
+  category    String
+  price       Int
+  published   Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @unique @default(autoincrement())
+  studentId   String
+  student     User        @relation(fields: [studentId], references: [id])
+  studentName String
+  status      OrderStatus @default(PENDING)
+  total       Int
+  createdAt   DateTime    @default(now())
+  readyAt     DateTime?
+  expiresAt   DateTime?
+  paidAt      DateTime?
+  items       OrderItem[]
+  sale        Sale?
+
+  @@index([status, createdAt])
+  @@index([expiresAt])
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId    String
+  dish      Dish   @relation(fields: [dishId], references: [id])
+  quantity  Int
+  unitPrice Int
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+model Sale {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  amount    Int
+  paidAt    DateTime @default(now())
+  cashierId String
+}

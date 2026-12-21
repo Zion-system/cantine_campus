@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace STAFF — Cantine Campus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#003B28',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#14533C',
+        'on-primary-container': '#E2F7EC',
+        'secondary': '#9E4300',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEDE6',
+        'on-secondary-container': '#552100',
+        'tertiary': '#552221',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFEDEB',
+        'on-tertiary-container': '#380C0C',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#14533C',
+        'on-success': '#FFFFFF',
+        'success-container': '#D7F3E4',
+        'on-success-container': '#002115',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#422006',
+        'info': '#0F5257',
+        'on-info': '#FFFFFF',
+        'info-container': '#D7F0F2',
+        'on-info-container': '#062A2D',
+        'background': '#FBF9F5',
+        'on-background': '#1B1C1A',
+        'surface': '#FBF9F5',
+        'surface-dim': '#EAE8E4',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3EF',
+        'surface-container': '#EFEEEA',
+        'surface-container-high': '#E4E2DE',
+        'on-surface': '#1B1C1A',
+        'on-surface-variant': '#404943',
+        'outline': '#57605B',
+        'outline-variant': '#C8C6C3',
+        'inverse-surface': '#30312E',
+        'inverse-on-surface': '#F2F0ED',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        'page-mobile': '16px',
+        'page-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Radio Canada Big"', 'sans-serif'],
+        'headline': ['"Radio Canada Big"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- En-tête comptoir mobile -->
+  <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-mobile py-md flex items-center justify-between gap-sm">
+    <div class="flex items-center gap-sm">
+      <div class="w-[36px] h-[36px] rounded-md bg-primary text-on-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">point_of_sale</span>
+      </div>
+      <div>
+        <span class="font-headline text-title-md text-on-surface block">Comptoir STAFF</span>
+        <span class="font-body text-body-sm text-on-surface-variant block">File de commandes</span>
+      </div>
+    </div>
+    <a href="../acces-compte-mobile/AccesCompteMobile.html" aria-label="Déconnexion" class="w-[40px] h-[40px] rounded-full bg-surface-container-low text-on-surface flex items-center justify-center">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+    </a>
+  </header>
+
+  <!-- Toast feedback non bloquant -->
+  <div id="staff-toast" role="status" hidden class="fixed bottom-md left-page-mobile right-page-mobile z-30 p-md rounded-lg bg-inverse-surface text-inverse-on-surface shadow-lg flex items-center gap-sm">
+    <span class="material-symbols-outlined text-[20px] text-success-container" aria-hidden="true">check_circle</span>
+    <span id="staff-toast-text" class="font-body text-body-md"></span>
+  </div>
+
+  <main class="flex-1 w-full px-page-mobile py-md flex flex-col gap-md">
+
+    <!-- États prototype -->
+    <div class="bg-surface-container-low border border-outline-variant rounded-md p-sm flex flex-wrap gap-xs">
+      <button type="button" onclick="setStaffState(&#39;normal&#39;)" class="px-sm py-xs rounded-full bg-primary text-on-primary font-body text-label-sm">Normal</button>
+      <button type="button" onclick="setStaffState(&#39;empty&#39;)" class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">File vide</button>
+      <button type="button" onclick="setStaffState(&#39;error&#39;)" class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-sm">Erreur réseau</button>
+    </div>
+
+    <!-- Filtres rapides par statut -->
+    <div class="flex items-center gap-xs overflow-x-auto pb-xs">
+      <button type="button" onclick="filterStaff(&#39;Tous&#39;, this)" class="staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-primary text-on-primary font-body text-label-md">Toutes</button>
+      <button type="button" onclick="filterStaff(&#39;En attente&#39;, this)" class="staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-md">En attente</button>
+      <button type="button" onclick="filterStaff(&#39;En préparation&#39;, this)" class="staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-md">En préparation</button>
+      <button type="button" onclick="filterStaff(&#39;Prête au comptoir&#39;, this)" class="staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-md">Prêtes</button>
+    </div>
+
+    <!-- Erreur réseau -->
+    <div id="staff-error" role="alert" hidden class="p-lg rounded-lg bg-error-container text-on-error-container border border-error/20 flex flex-col items-start gap-md">
+      <div class="flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">wifi_off</span>
+        <div>
+          <h2 class="font-headline text-title-md">Impossible de mettre à jour la file</h2>
+          <p class="font-body text-body-md mt-xs">Vérifie la connexion du terminal puis réessaie.</p>
+        </div>
+      </div>
+      <button type="button" onclick="setStaffState(&#39;normal&#39;)" class="min-h-[44px] px-lg py-sm rounded-full bg-error text-on-error font-body text-label-md">Réessayer</button>
+    </div>
+
+    <!-- État vide -->
+    <div id="staff-empty" hidden class="bg-surface-container-lowest border border-outline-variant rounded-lg p-xl text-center flex flex-col items-center gap-md">
+      <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">inbox</span>
+      <div>
+        <h2 class="font-headline text-title-lg text-on-surface">Aucune commande à traiter</h2>
+        <p class="font-body text-body-md text-on-surface-variant mt-xs">Les nouvelles commandes des étudiants apparaîtront ici automatiquement.</p>
+      </div>
+    </div>
+
+    <!-- Liste tactile des commandes -->
+    <div id="staff-list" class="flex flex-col gap-md"></div>
+
+  </main>
+
+  <script>
+    let staffOrders = [
+      { id: 'CMD-107', time: '12:10', status: 'En attente', items: [{ name: 'Madesu & Riz blanc', qty: 1 }], total: 1000 },
+      { id: 'CMD-106', time: '12:06', status: 'En préparation', items: [{ name: 'Poulet Mayo & Plantains', qty: 1 }, { name: 'Jus de bissap frais', qty: 1 }], total: 2500 },
+      { id: 'CMD-102', time: '11:45', status: 'Prête au comptoir', items: [{ name: 'Saka-saka & Poisson braisé', qty: 1 }], total: 1500 }
+    ];
+    let currentFilter = 'Tous';
+
+    function formatFCFA(n) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+    }
+
+    function showStaffToast(msg) {
+      const t = document.getElementById('staff-toast');
+      document.getElementById('staff-toast-text').textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 3000);
+    }
+
+    function filterStaff(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.staff-chip').forEach(c => {
+        c.className = 'staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-md';
+      });
+      btn.className = 'staff-chip shrink-0 min-h-[40px] px-md py-xs rounded-full bg-primary text-on-primary font-body text-label-md';
+      renderStaff();
+    }
+
+    function advanceOrder(id, nextStatus) {
+      const o = staffOrders.find(x => x.id === id);
+      if (!o) return;
+      if (nextStatus === 'Récupérée') {
+        staffOrders = staffOrders.filter(x => x.id !== id);
+        showStaffToast(`Commande #${id} remise et réglée au comptoir.`);
+      } else {
+        o.status = nextStatus;
+        showStaffToast(`Commande #${id} passée à « ${nextStatus} ».`);
+      }
+      renderStaff();
+    }
+
+    function renderStaff() {
+      const list = document.getElementById('staff-list');
+      const empty = document.getElementById('staff-empty');
+      const items = currentFilter === 'Tous' ? staffOrders : staffOrders.filter(o => o.status === currentFilter);
+      list.innerHTML = '';
+      if (items.length === 0) {
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+
+      items.forEach(o => {
+        let badge = '';
+        let actionBtn = '';
+        if (o.status === 'En attente') {
+          badge = `<span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-info-container text-on-info-container font-body text-label-sm"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>En attente</span>`;
+          actionBtn = `<button type="button" onclick="advanceOrder('${o.id}', 'En préparation')" class="w-full min-h-[48px] px-md py-sm rounded-full bg-primary text-on-primary font-body text-label-lg">Démarrer la préparation</button>`;
+        } else if (o.status === 'En préparation') {
+          badge = `<span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-body text-label-sm"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">skillet</span>En préparation</span>`;
+          actionBtn = `<button type="button" onclick="advanceOrder('${o.id}', 'Prête au comptoir')" class="w-full min-h-[48px] px-md py-sm rounded-full bg-secondary text-on-secondary font-body text-label-lg">Marquer prête au comptoir</button>`;
+        } else {
+          badge = `<span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>Prête au comptoir</span>`;
+          actionBtn = `<button type="button" onclick="advanceOrder('${o.id}', 'Récupérée')" class="w-full min-h-[48px] px-md py-sm rounded-full bg-primary text-on-primary font-body text-label-lg">Confirmer retrait &amp; paiement</button>`;
+        }
+
+        const card = document.createElement('article');
+        card.className = 'bg-surface-container-lowest border border-outline-variant rounded-lg p-md shadow-[0_4px_16px_rgba(27,28,26,0.06)] flex flex-col gap-md';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-sm">
+            <div>
+              <span class="font-mono text-headline-sm text-on-surface tabular-nums">#${o.id}</span>
+              <span class="font-body text-body-sm text-on-surface-variant ml-xs">${o.time}</span>
+            </div>
+            ${badge}
+          </div>
+          <ul class="flex flex-col gap-xs border-y border-outline-variant py-sm">
+            ${o.items.map(i => `<li class="font-body text-body-lg text-on-surface flex justify-between"><span>${i.qty}× ${i.name}</span></li>`).join('')}
+          </ul>
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-sm text-on-surface-variant">À encaisser au comptoir</span>
+            <span class="font-mono text-title-lg text-primary tabular-nums">${formatFCFA(o.total)}</span>
+          </div>
+          ${actionBtn}
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function setStaffState(state) {
+      document.getElementById('staff-error').hidden = (state !== 'error');
+      document.getElementById('staff-list').hidden = (state !== 'normal');
+      document.getElementById('staff-empty').hidden = (state !== 'empty');
+      if (state === 'normal') renderStaff();
+    }
+
+    renderStaff();
+  </script>
+
+
+</body></html>

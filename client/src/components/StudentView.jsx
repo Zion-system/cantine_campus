@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   categoryLabel,
   formatCountdown,
   getDishCategories,
   money,
-  orderItemsSummary
-} from '../lib/format.js';
+  orderItemsSummary,
+} from "../lib/format.js";
 import {
   AlertBanner,
   ConfirmModal,
@@ -13,8 +13,8 @@ import {
   EmptyState,
   Icon,
   LoadingSkeleton,
-  StatusBadge
-} from './UiPrimitives.jsx';
+  StatusBadge,
+} from "./UiPrimitives.jsx";
 
 export default function StudentView({
   displayName,
@@ -37,44 +37,42 @@ export default function StudentView({
   onRequestNotif,
   confirmation,
   setConfirmation,
-  busy
+  busy,
 }) {
-  const [category, setCategory] = useState('Tous');
-  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState("Tous");
+  const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(null);
   const [detailQty, setDetailQty] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
 
   const publishedDishes = useMemo(
-    () => products.filter(p => p.published && p.available),
-    [products]
+    () => products.filter((p) => p.published && p.available),
+    [products],
   );
   const categories = useMemo(
     () => getDishCategories(publishedDishes),
-    [publishedDishes]
+    [publishedDishes],
   );
 
   useEffect(() => {
-    if (!categories.includes(category)) setCategory('Tous');
+    if (!categories.includes(category)) setCategory("Tous");
   }, [categories, category]);
 
   useEffect(() => {
     if (!detail) return undefined;
-    const onKeyDown = e => {
-      if (e.key === 'Escape') setDetail(null);
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setDetail(null);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [detail]);
 
   const visibleDishes = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase('fr');
-    return publishedDishes.filter(p => {
-      if (category !== 'Tous' && p.cat !== category) return false;
+    const q = search.trim().toLocaleLowerCase("fr");
+    return publishedDishes.filter((p) => {
+      if (category !== "Tous" && p.cat !== category) return false;
       if (!q) return true;
-      return `${p.name} ${p.desc} ${p.cat}`
-        .toLocaleLowerCase('fr')
-        .includes(q);
+      return `${p.name} ${p.desc} ${p.cat}`.toLocaleLowerCase("fr").includes(q);
     });
   }, [publishedDishes, category, search]);
 
@@ -85,51 +83,53 @@ export default function StudentView({
         .map(([id, qty]) => ({
           id,
           qty,
-          dish: products.find(p => p.id === id)
+          dish: products.find((p) => p.id === id),
         }))
-        .filter(item => Boolean(item.dish)),
-    [cart, products]
+        .filter((item) => Boolean(item.dish)),
+    [cart, products],
   );
 
   const cartQuantity = cartEntries.reduce((sum, item) => sum + item.qty, 0);
   const cartTotal = cartEntries.reduce(
     (sum, item) => sum + item.dish.price * item.qty,
-    0
+    0,
   );
 
   const activeOrders = useMemo(
     () =>
       orders.filter(
-        o => !['Annulée', 'Récupérée et payée'].includes(o.status)
+        (o) => !["Annulée", "Récupérée et payée"].includes(o.status),
       ),
-    [orders]
+    [orders],
   );
   const historyOrders = useMemo(
     () =>
-      orders.filter(o => ['Annulée', 'Récupérée et payée'].includes(o.status)),
-    [orders]
+      orders.filter((o) =>
+        ["Annulée", "Récupérée et payée"].includes(o.status),
+      ),
+    [orders],
   );
   const readyOrders = useMemo(
-    () => orders.filter(o => o.status === 'Prête'),
-    [orders]
+    () => orders.filter((o) => o.status === "Prête"),
+    [orders],
   );
 
   const activeTab =
-    studentTab === 'Panier' ||
-    studentTab === 'Menu' ||
-    studentTab === 'Commandes' ||
-    studentTab === 'Alertes'
+    studentTab === "Panier" ||
+    studentTab === "Menu" ||
+    studentTab === "Commandes" ||
+    studentTab === "Alertes"
       ? studentTab
-      : 'Menu';
+      : "Menu";
 
   function openTab(tab) {
     setStudentTab(tab);
-    if (tab !== 'Panier' && tab !== 'Menu') setConfirmation(null);
+    if (tab !== "Panier" && tab !== "Menu") setConfirmation(null);
   }
 
   function clearFilters() {
-    setSearch('');
-    setCategory('Tous');
+    setSearch("");
+    setCategory("Tous");
   }
 
   async function confirmCancel() {
@@ -146,7 +146,7 @@ export default function StudentView({
         </h2>
         <span
           className="px-sm py-xs rounded-full bg-secondary text-on-secondary font-mono text-label-sm tabular-nums"
-          aria-label={`${cartQuantity} article${cartQuantity > 1 ? 's' : ''} dans le panier`}
+          aria-label={`${cartQuantity} article${cartQuantity > 1 ? "s" : ""} dans le panier`}
         >
           {cartQuantity}
         </span>
@@ -165,7 +165,7 @@ export default function StudentView({
               #{confirmation.displayId}
             </h3>
             <p className="font-body text-body-md text-on-surface-variant mt-xs">
-              À régler au comptoir :{' '}
+              À régler au comptoir :{" "}
               <strong className="font-mono text-on-surface tabular-nums">
                 {money(confirmation.total)}
               </strong>
@@ -181,7 +181,7 @@ export default function StudentView({
           <div className="w-full flex flex-col gap-sm">
             <button
               type="button"
-              onClick={() => openTab('Commandes')}
+              onClick={() => openTab("Commandes")}
               className="w-full min-h-[44px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-md hover:bg-primary-container"
             >
               Suivre ma commande
@@ -190,7 +190,7 @@ export default function StudentView({
               type="button"
               onClick={() => {
                 setConfirmation(null);
-                openTab('Menu');
+                openTab("Menu");
               }}
               className="w-full min-h-[44px] px-lg py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-label-md hover:bg-surface-container"
             >
@@ -208,7 +208,7 @@ export default function StudentView({
           </p>
           <button
             type="button"
-            onClick={() => openTab('Menu')}
+            onClick={() => openTab("Menu")}
             className="lg:hidden min-h-[44px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-md"
           >
             Retourner au menu
@@ -242,7 +242,7 @@ export default function StudentView({
                     className="w-[36px] h-[36px] rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container"
                   >
                     <Icon
-                      name={qty === 1 ? 'delete' : 'remove'}
+                      name={qty === 1 ? "delete" : "remove"}
                       className="text-[18px]"
                     />
                   </button>
@@ -266,7 +266,7 @@ export default function StudentView({
             <div className="flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
               <Icon name="person" className="text-[18px] shrink-0" />
               <span className="truncate">
-                Commande au nom de{' '}
+                Commande au nom de{" "}
                 <strong className="text-on-surface">{displayName}</strong>
               </span>
             </div>
@@ -291,7 +291,7 @@ export default function StudentView({
               onClick={onPlaceOrder}
               className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {busy ? 'Envoi de la commande…' : 'Confirmer la commande'}
+              {busy ? "Envoi de la commande…" : "Confirmer la commande"}
             </button>
           </div>
         </>
@@ -311,7 +311,7 @@ export default function StudentView({
               </div>
               <div className="min-w-0">
                 <span className="font-headline text-title-md lg:text-title-lg text-on-surface block truncate">
-                  Cantine ESGAE
+                  Chez Mr Raoul
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant block truncate lg:hidden">
                   Bonjour {displayName} · Étudiant
@@ -325,21 +325,21 @@ export default function StudentView({
               className="hidden lg:flex items-center gap-xs"
             >
               {[
-                { id: 'Menu', label: 'Menu du jour' },
+                { id: "Menu", label: "Menu du jour" },
                 {
-                  id: 'Commandes',
-                  label: 'Mes commandes',
-                  count: activeOrders.length
+                  id: "Commandes",
+                  label: "Mes commandes",
+                  count: activeOrders.length,
                 },
                 {
-                  id: 'Alertes',
-                  label: 'Alertes',
-                  dot: readyOrders.length > 0
-                }
-              ].map(tab => {
+                  id: "Alertes",
+                  label: "Alertes",
+                  dot: readyOrders.length > 0,
+                },
+              ].map((tab) => {
                 const isCurrent =
                   activeTab === tab.id ||
-                  (tab.id === 'Menu' && activeTab === 'Panier');
+                  (tab.id === "Menu" && activeTab === "Panier");
                 return (
                   <button
                     key={tab.id}
@@ -347,8 +347,8 @@ export default function StudentView({
                     onClick={() => openTab(tab.id)}
                     className={`min-h-[40px] px-md py-xs rounded-full font-body text-label-md inline-flex items-center gap-xs ${
                       isCurrent
-                        ? 'bg-primary text-on-primary'
-                        : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -356,8 +356,8 @@ export default function StudentView({
                       <span
                         className={`px-xs py-0.5 rounded-full font-mono text-[11px] tabular-nums ${
                           isCurrent
-                            ? 'bg-on-primary/20 text-on-primary'
-                            : 'bg-secondary text-on-secondary'
+                            ? "bg-on-primary/20 text-on-primary"
+                            : "bg-secondary text-on-secondary"
                         }`}
                       >
                         {tab.count}
@@ -405,11 +405,11 @@ export default function StudentView({
         )}
 
         {/* MENU (and Desktop persistent Cart sidebar) */}
-        {(activeTab === 'Menu' || activeTab === 'Panier') && (
+        {(activeTab === "Menu" || activeTab === "Panier") && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
             <section
               className={`lg:col-span-8 flex flex-col gap-lg ${
-                activeTab === 'Panier' ? 'hidden lg:flex' : 'flex'
+                activeTab === "Panier" ? "hidden lg:flex" : "flex"
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
@@ -441,7 +441,7 @@ export default function StudentView({
                     id="student-menu-search"
                     type="search"
                     value={search}
-                    onChange={e => setSearch(e.target.value)}
+                    onChange={(e) => setSearch(e.target.value)}
                     placeholder="Rechercher un plat…"
                     className="w-full min-h-[44px] pl-11 pr-md py-sm rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                   />
@@ -455,7 +455,7 @@ export default function StudentView({
                     role="group"
                     aria-label="Filtrer par catégorie"
                   >
-                    {categories.map(cat => {
+                    {categories.map((cat) => {
                       const active = category === cat;
                       return (
                         <button
@@ -465,19 +465,19 @@ export default function StudentView({
                           onClick={() => setCategory(cat)}
                           className={`shrink-0 min-h-[40px] px-md py-xs rounded-full font-body text-label-md ${
                             active
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary'
+                              ? "bg-primary text-on-primary"
+                              : "bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary"
                           }`}
                         >
-                          {cat === 'Tous' ? 'Tous' : categoryLabel(cat)}
+                          {cat === "Tous" ? "Tous" : categoryLabel(cat)}
                         </button>
                       );
                     })}
                   </div>
                   <span className="font-body text-body-sm text-on-surface-variant">
                     {visibleDishes.length} plat
-                    {visibleDishes.length > 1 ? 's' : ''} disponible
-                    {visibleDishes.length > 1 ? 's' : ''}
+                    {visibleDishes.length > 1 ? "s" : ""} disponible
+                    {visibleDishes.length > 1 ? "s" : ""}
                   </span>
                 </div>
               )}
@@ -509,7 +509,7 @@ export default function StudentView({
                 />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-md items-stretch">
-                  {visibleDishes.map(dish => {
+                  {visibleDishes.map((dish) => {
                     const inCartQty = cart[dish.id] || 0;
                     return (
                       <article
@@ -558,11 +558,14 @@ export default function StudentView({
                             onClick={() => onAddCart(dish.id, 1)}
                             className="min-h-[44px] px-md py-xs rounded-full bg-primary text-on-primary hover:bg-primary-container font-body text-label-sm inline-flex items-center gap-xs shrink-0"
                           >
-                            <Icon name="add_shopping_cart" className="text-[18px]" />
+                            <Icon
+                              name="add_shopping_cart"
+                              className="text-[18px]"
+                            />
                             <span>
                               {inCartQty > 0
                                 ? `Ajouter (${inCartQty})`
-                                : 'Ajouter'}
+                                : "Ajouter"}
                             </span>
                           </button>
                         </div>
@@ -576,7 +579,7 @@ export default function StudentView({
             {/* Mobile Panier Tab OR Desktop Sticky Cart */}
             <aside
               className={`lg:col-span-4 lg:sticky lg:top-[88px] ${
-                activeTab === 'Panier' ? 'block' : 'hidden lg:block'
+                activeTab === "Panier" ? "block" : "hidden lg:block"
               }`}
             >
               {cartCard}
@@ -585,7 +588,7 @@ export default function StudentView({
         )}
 
         {/* COMMANDES */}
-        {activeTab === 'Commandes' && (
+        {activeTab === "Commandes" && (
           <section className="max-w-4xl w-full mx-auto flex flex-col gap-lg">
             <div className="flex flex-wrap items-center justify-between gap-sm">
               <div>
@@ -621,7 +624,7 @@ export default function StudentView({
                 title="Aucune commande pour l’instant"
                 description="Choisis tes plats dans le menu du jour, confirme ton panier puis règle directement au comptoir."
                 actionLabel="Voir le menu du jour"
-                onAction={() => openTab('Menu')}
+                onAction={() => openTab("Menu")}
               />
             ) : (
               <div className="flex flex-col gap-lg">
@@ -635,7 +638,7 @@ export default function StudentView({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
-                      {activeOrders.map(order => (
+                      {activeOrders.map((order) => (
                         <StudentOrderCard
                           key={order.id}
                           order={order}
@@ -655,7 +658,7 @@ export default function StudentView({
                       Historique récent
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
-                      {historyOrders.map(order => (
+                      {historyOrders.map((order) => (
                         <StudentOrderCard
                           key={order.id}
                           order={order}
@@ -673,7 +676,7 @@ export default function StudentView({
         )}
 
         {/* ALERTES */}
-        {activeTab === 'Alertes' && (
+        {activeTab === "Alertes" && (
           <section className="max-w-2xl w-full mx-auto flex flex-col gap-lg">
             <div>
               <h1 className="font-headline text-headline-md lg:text-headline-lg text-on-surface">
@@ -695,8 +698,8 @@ export default function StudentView({
                     Notifications Push de retrait
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                    Active les alertes sur cet appareil pour être prévenu dès que
-                    ton plateau est prêt. Si les notifications ne sont pas
+                    Active les alertes sur cet appareil pour être prévenu dès
+                    que ton plateau est prêt. Si les notifications ne sont pas
                     activées, l’onglet Commandes affiche l’état en direct.
                   </p>
                 </div>
@@ -715,7 +718,7 @@ export default function StudentView({
                 <h2 className="font-headline text-title-lg text-on-surface">
                   Commandes prêtes au comptoir
                 </h2>
-                {readyOrders.map(order => (
+                {readyOrders.map((order) => (
                   <article
                     key={order.id}
                     className="bg-surface-container-lowest border border-primary rounded-lg p-md shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-md"
@@ -735,7 +738,7 @@ export default function StudentView({
                         Commande #{order.displayId} prête au comptoir
                       </h3>
                       <p className="font-body text-body-sm text-on-surface-variant">
-                        Présente-toi au comptoir avec ton numéro pour régler{' '}
+                        Présente-toi au comptoir avec ton numéro pour régler{" "}
                         <strong className="font-mono text-on-surface tabular-nums">
                           {money(order.total)}
                         </strong>
@@ -744,7 +747,7 @@ export default function StudentView({
                     </div>
                     <button
                       type="button"
-                      onClick={() => openTab('Commandes')}
+                      onClick={() => openTab("Commandes")}
                       className="min-h-[44px] px-md py-xs rounded-full bg-primary text-on-primary font-body text-label-sm shrink-0 self-start sm:self-center hover:bg-primary-container"
                     >
                       Voir la commande
@@ -769,37 +772,37 @@ export default function StudentView({
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-container-lowest border-t border-outline-variant px-xs py-xs grid grid-cols-4 gap-xs"
       >
         {[
-          { id: 'Menu', label: 'Menu', icon: 'restaurant_menu' },
+          { id: "Menu", label: "Menu", icon: "restaurant_menu" },
           {
-            id: 'Panier',
-            label: 'Panier',
-            icon: 'shopping_basket',
-            badge: cartQuantity
+            id: "Panier",
+            label: "Panier",
+            icon: "shopping_basket",
+            badge: cartQuantity,
           },
           {
-            id: 'Commandes',
-            label: 'Commandes',
-            icon: 'receipt_long',
-            badge: activeOrders.length
+            id: "Commandes",
+            label: "Commandes",
+            icon: "receipt_long",
+            badge: activeOrders.length,
           },
           {
-            id: 'Alertes',
-            label: 'Alertes',
-            icon: 'notifications',
-            dot: readyOrders.length > 0
-          }
-        ].map(item => {
+            id: "Alertes",
+            label: "Alertes",
+            icon: "notifications",
+            dot: readyOrders.length > 0,
+          },
+        ].map((item) => {
           const isCurrent = activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => openTab(item.id)}
-              aria-current={isCurrent ? 'page' : undefined}
+              aria-current={isCurrent ? "page" : undefined}
               className={`relative min-h-[56px] rounded-md flex flex-col items-center justify-center gap-0.5 font-body text-label-sm ${
                 isCurrent
-                  ? 'text-primary bg-surface-container-low'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  ? "text-primary bg-surface-container-low"
+                  : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
               <Icon name={item.icon} className="text-[22px]" />
@@ -824,7 +827,7 @@ export default function StudentView({
       {detail && (
         <div
           className="fixed inset-0 z-50 bg-on-surface/50 flex items-end sm:items-center justify-center p-0 sm:p-md"
-          onMouseDown={e => {
+          onMouseDown={(e) => {
             if (e.target === e.currentTarget) setDetail(null);
           }}
         >
@@ -877,7 +880,7 @@ export default function StudentView({
               <div className="flex items-center gap-sm">
                 <button
                   type="button"
-                  onClick={() => setDetailQty(q => Math.max(1, q - 1))}
+                  onClick={() => setDetailQty((q) => Math.max(1, q - 1))}
                   aria-label="Diminuer la quantité"
                   className="w-[40px] h-[40px] rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:border-primary"
                 >
@@ -888,7 +891,7 @@ export default function StudentView({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setDetailQty(q => Math.min(20, q + 1))}
+                  onClick={() => setDetailQty((q) => Math.min(20, q + 1))}
                   aria-label="Augmenter la quantité"
                   className="w-[40px] h-[40px] rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:border-primary"
                 >
@@ -915,9 +918,7 @@ export default function StudentView({
       <ConfirmModal
         open={Boolean(cancelTarget)}
         title={
-          cancelTarget
-            ? `Annuler la commande #${cancelTarget.displayId} ?`
-            : ''
+          cancelTarget ? `Annuler la commande #${cancelTarget.displayId} ?` : ""
         }
         message="Cette action annulera définitivement ta commande avant le début de la préparation."
         confirmLabel="Annuler la commande"
@@ -932,13 +933,13 @@ export default function StudentView({
 }
 
 function StudentOrderCard({ order, products, busy, online, onAskCancel }) {
-  const isReady = order.status === 'Prête';
-  const isPending = order.status === 'En attente';
+  const isReady = order.status === "Prête";
+  const isPending = order.status === "En attente";
 
   return (
     <article
       className={`bg-surface-container-lowest border rounded-lg p-md shadow-card flex flex-col gap-sm ${
-        isReady ? 'border-primary' : 'border-outline-variant'
+        isReady ? "border-primary" : "border-outline-variant"
       }`}
     >
       <div className="flex items-start justify-between gap-sm">
@@ -975,10 +976,10 @@ function StudentOrderCard({ order, products, busy, online, onAskCancel }) {
       )}
 
       <p className="font-body text-body-md text-on-surface-variant">
-        {orderItemsSummary(order, products) || 'Détail indisponible'}
+        {orderItemsSummary(order, products) || "Détail indisponible"}
       </p>
 
-      {order.status === 'En préparation' && (
+      {order.status === "En préparation" && (
         <p className="font-body text-body-sm text-on-surface-variant">
           En cuisine. Le délai de 30 minutes démarrera lorsqu’elle sera prête.
         </p>
