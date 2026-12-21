@@ -94,31 +94,31 @@ const weakPasswords = new Set(['12345678','123456789','1234567890','password','p
 const validPassword = password => typeof password === 'string' && [...password].length >= MIN_PASSWORD_LENGTH && Buffer.byteLength(password, 'utf8') <= 72 && !weakPasswords.has(password.toLowerCase());
 const passwordResetLimiter = rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true, legacyHeaders: false });
 async function sendVerificationEmail(email, name, token) {
-  const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Cantine Campus', APP_PUBLIC_URL } = process.env;
+  const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Chez Mr Raoul', APP_PUBLIC_URL } = process.env;
   if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL || !APP_PUBLIC_URL) throw new Error('EMAIL_NOT_CONFIGURED');
   const link = `${APP_PUBLIC_URL.replace(/\/$/, '')}/?verify=${encodeURIComponent(token)}`;
   const safeName = name.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Confirme ton adresse e-mail - Cantine Campus', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour confirmer que cette adresse e-mail est bien la tienne, clique sur le bouton :</p><p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#0f766e;color:#fff;text-decoration:none;border-radius:8px">Confirmer mon adresse</a></p><p>Ce lien expire dans 24 heures. Si tu n'as pas demandé de compte, ignore ce message.</p>` })
+    body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Confirme ton adresse e-mail - Chez Mr Raoul', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour confirmer que cette adresse e-mail est bien la tienne, clique sur le bouton :</p><p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#0f766e;color:#fff;text-decoration:none;border-radius:8px">Confirmer mon adresse</a></p><p>Ce lien expire dans 24 heures. Si tu n'as pas demandé de compte, ignore ce message.</p>` })
   });
   if (!response.ok) throw new Error('BREVO_SEND_FAILED');
 }
 
 async function sendPasswordResetEmail(email, name, token) {
-  const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Cantine Campus', APP_PUBLIC_URL } = process.env;
+  const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Chez Mr Raoul', APP_PUBLIC_URL } = process.env;
   if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL || !APP_PUBLIC_URL) throw new Error('EMAIL_NOT_CONFIGURED');
   const link = `${APP_PUBLIC_URL.replace(/\/$/, '')}/?reset=${encodeURIComponent(token)}`;
   const safeName = name.replace(/[&<>\"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', "'":'&#39;' }[c]));
-  const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Réinitialise ton mot de passe - Cantine Campus', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour choisir un nouveau mot de passe, clique sur ce lien. Il expire dans une heure et ne fonctionne qu’une fois.</p><p><a href=\"${link}\" style=\"display:inline-block;padding:12px 20px;background:#640023;color:#fff;text-decoration:none;border-radius:8px\">Réinitialiser mon mot de passe</a></p><p>Si tu n’as pas demandé cette réinitialisation, ignore ce message.</p>` }) });
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Réinitialise ton mot de passe - Chez Mr Raoul', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour choisir un nouveau mot de passe, clique sur ce lien. Il expire dans une heure et ne fonctionne qu’une fois.</p><p><a href=\"${link}\" style=\"display:inline-block;padding:12px 20px;background:#640023;color:#fff;text-decoration:none;border-radius:8px\">Réinitialiser mon mot de passe</a></p><p>Si tu n’as pas demandé cette réinitialisation, ignore ce message.</p>` }) });
   if (!response.ok) throw new Error('BREVO_SEND_FAILED');
 }
 async function sendPasswordChangedNotice(email, name) {
   try {
-    const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Cantine Campus' } = process.env;
+    const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Chez Mr Raoul' } = process.env;
     if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL) return;
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Mot de passe modifié - Cantine Campus', textContent: 'Le mot de passe de ton compte Cantine Campus vient d’être modifié. Si tu n’es pas à l’origine de cette action, contacte le responsable de la cantine.' }) });
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Mot de passe modifié - Chez Mr Raoul', textContent: 'Le mot de passe de ton compte Chez Mr Raoul vient d’être modifié. Si tu n’es pas à l’origine de cette action, contacte le responsable de la cantine.' }) });
     if (!response.ok) throw new Error('BREVO_SEND_FAILED');
   } catch (e) { console.error('Notification de changement de mot de passe non envoyée:', e.message); }
 }
@@ -686,7 +686,7 @@ app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ 
 if (!isVercel) {
   cron.schedule('* * * * *', async () => { try { await expireReadyOrders(true); } catch (e) { console.error('Expiration des commandes impossible:', e.message); } });
   const port = Number(process.env.PORT || 4000);
-  app.listen(port, '0.0.0.0', () => console.log(`API Cantine Campus sur le port ${port}`));
+  app.listen(port, '0.0.0.0', () => console.log(`API Chez Mr Raoul sur le port ${port}`));
   process.on('SIGTERM', async () => { await db.$disconnect(); process.exit(0); });
 }
 export default app;

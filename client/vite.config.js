@@ -7,19 +7,26 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: [],
+      includeAssets: ['pwa-icon-180.png', 'pwa-icon-192.png', 'pwa-icon-512.png', 'pwa-maskable-512.png'],
       manifest: {
-        name: 'Cantine ESGAE',
-        short_name: 'Cantine ESGAE',
-        description: 'Commandes de la cantine ESGAE',
+        name: 'Chez Mr Raoul',
+        short_name: 'Chez Mr Raoul',
+        description: 'Menu et commandes de Chez Mr Raoul',
+        lang: 'fr',
         theme_color: '#003B28',
         background_color: '#FBF9F5',
         display: 'standalone',
-        start_url: '/'
+        start_url: '/',
+        icons: [
+          { src: '/pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-        importScripts: ['/push-sw.js']
+        importScripts: ['/push-sw.js'],
+        navigateFallbackDenylist: [/^\/api\//]
       }
     })
   ],

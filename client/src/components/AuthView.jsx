@@ -34,6 +34,8 @@ export default function AuthView({
   resetConfirm,
   setResetConfirm,
   resetBusy,
+  checkoutIntent,
+  onBackToMenu,
   onAuthenticate,
   onRequestPasswordReset,
   onSubmitPasswordReset,
@@ -131,9 +133,11 @@ export default function AuthView({
       {/* Mobile Header */}
       <header className="lg:hidden w-full px-page-mobile pt-lg pb-md flex items-center justify-between gap-sm border-b border-outline-variant bg-surface-container-lowest">
         <div className="flex items-center gap-sm">
-          <div className="w-[40px] h-[40px] rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-            <Icon name="restaurant" className="text-[22px]" />
-          </div>
+          <img
+            src="/pwa-icon-192.png"
+            alt=""
+            className="w-[40px] h-[40px] object-contain shrink-0"
+          />
           <div>
             <span className="font-headline text-title-md text-on-surface block">
               Chez Mr Raoul
@@ -152,12 +156,14 @@ export default function AuthView({
       {/* Desktop Left Editorial Panel */}
       <aside className="hidden lg:flex lg:col-span-5 bg-primary text-on-primary p-xl xl:p-2xl flex-col justify-between min-h-screen">
         <div className="flex items-center gap-sm">
-          <div className="w-[44px] h-[44px] rounded-md bg-on-primary/10 flex items-center justify-center shrink-0">
-            <Icon name="restaurant" className="text-[24px]" />
-          </div>
+          <img
+            src="/pwa-icon-192.png"
+            alt=""
+            className="w-[44px] h-[44px] object-contain shrink-0"
+          />
           <div>
             <span className="font-headline text-title-lg text-on-primary block">
-              Cantine ESGAE
+              Chez Mr Raoul
             </span>
             <span className="font-body text-body-sm text-on-primary-container block">
               Brazzaville · Service du midi
@@ -222,6 +228,22 @@ export default function AuthView({
       {/* Main Form Area */}
       <main className="flex-1 lg:col-span-7 px-page-mobile py-lg lg:p-2xl flex flex-col items-center justify-center">
         <div className="w-full max-w-[460px] flex flex-col gap-md">
+          {checkoutIntent && (
+            <AlertBanner
+              tone="info"
+              title="Connexion requise pour commander"
+              message="Ton panier est conservé. Après connexion, tu reviendras à l’étape de commande."
+            />
+          )}
+          {onBackToMenu && (
+            <button
+              type="button"
+              onClick={onBackToMenu}
+              className="self-start min-h-[40px] px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm"
+            >
+              Retour au menu
+            </button>
+          )}
           {!online && (
             <AlertBanner
               tone="warning"

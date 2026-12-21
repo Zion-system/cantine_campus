@@ -19,6 +19,10 @@ import {
 export default function StudentView({
   displayName,
   online,
+  menuUpdatedAt,
+  menuStale,
+  publicMode = false,
+  onOpenAuth,
   onLogout,
   studentTab,
   setStudentTab,
@@ -123,6 +127,10 @@ export default function StudentView({
       : "Menu";
 
   function openTab(tab) {
+    if (publicMode && !["Menu", "Panier"].includes(tab)) {
+      onOpenAuth();
+      return;
+    }
     setStudentTab(tab);
     if (tab !== "Panier" && tab !== "Menu") setConfirmation(null);
   }
@@ -263,13 +271,15 @@ export default function StudentView({
           </div>
 
           <div className="pt-md border-t border-outline-variant flex flex-col gap-md">
-            <div className="flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
-              <Icon name="person" className="text-[18px] shrink-0" />
-              <span className="truncate">
-                Commande au nom de{" "}
-                <strong className="text-on-surface">{displayName}</strong>
-              </span>
-            </div>
+            {!publicMode && (
+              <div className="flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
+                <Icon name="person" className="text-[18px] shrink-0" />
+                <span className="truncate">
+                  Commande au nom de{" "}
+                  <strong className="text-on-surface">{displayName}</strong>
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-sm">
               <span className="font-body text-body-md text-on-surface-variant">
@@ -285,13 +295,22 @@ export default function StudentView({
               <span>À régler au comptoir lors du retrait</span>
             </div>
 
+            {!online && (
+              <p className="font-body text-body-sm text-error" role="status">
+                Connexion Internet requise pour envoyer la commande. Rien ne sera envoyé ni enregistré hors connexion.
+              </p>
+            )}
             <button
               type="button"
-              disabled={!cartQuantity || busy || !online}
+              disabled={!cartQuantity || busy}
               onClick={onPlaceOrder}
               className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {busy ? "Envoi de la commande…" : "Confirmer la commande"}
+              {busy
+                ? "Envoi de la commande…"
+                : publicMode
+                  ? "Se connecter pour commander"
+                  : "Confirmer la commande"}
             </button>
           </div>
         </>
@@ -306,15 +325,17 @@ export default function StudentView({
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-md">
           <div className="flex items-center gap-lg min-w-0">
             <div className="flex items-center gap-sm min-w-0">
-              <div className="w-[40px] h-[40px] rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
-                <Icon name="restaurant" className="text-[22px]" />
-              </div>
+              <img
+                src="/pwa-icon-192.png"
+                alt=""
+                className="w-[40px] h-[40px] object-contain shrink-0"
+              />
               <div className="min-w-0">
                 <span className="font-headline text-title-md lg:text-title-lg text-on-surface block truncate">
                   Chez Mr Raoul
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant block truncate lg:hidden">
-                  Bonjour {displayName} · Étudiant
+                  {publicMode ? "Menu public" : `Bonjour ${displayName} · Étudiant`}
                 </span>
               </div>
             </div>
@@ -324,19 +345,22 @@ export default function StudentView({
               aria-label="Navigation étudiant"
               className="hidden lg:flex items-center gap-xs"
             >
-              {[
-                { id: "Menu", label: "Menu du jour" },
-                {
-                  id: "Commandes",
-                  label: "Mes commandes",
-                  count: activeOrders.length,
-                },
-                {
-                  id: "Alertes",
-                  label: "Alertes",
-                  dot: readyOrders.length > 0,
-                },
-              ].map((tab) => {
+              {(publicMode
+                ? [{ id: "Menu", label: "Menu du jour" }]
+                : [
+                    { id: "Menu", label: "Menu du jour" },
+                    {
+                      id: "Commandes",
+                      label: "Mes commandes",
+                      count: activeOrders.length,
+                    },
+                    {
+                      id: "Alertes",
+                      label: "Alertes",
+                      dot: readyOrders.length > 0,
+                    },
+                  ]
+              ).map((tab) => {
                 const isCurrent =
                   activeTab === tab.id ||
                   (tab.id === "Menu" && activeTab === "Panier");
@@ -376,31 +400,53 @@ export default function StudentView({
           </div>
 
           <div className="flex items-center gap-sm shrink-0">
-            <div className="hidden lg:flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
-              <span>{displayName}</span>
-              <span className="px-sm py-0.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-sm">
-                Étudiant
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onLogout}
-              aria-label="Déconnexion"
-              className="min-h-[40px] px-sm lg:px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm inline-flex items-center gap-xs hover:border-primary"
-            >
-              <Icon name="logout" className="text-[18px]" />
-              <span className="hidden sm:inline">Déconnexion</span>
-            </button>
+            {!publicMode && (
+              <div className="hidden lg:flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
+                <span>{displayName}</span>
+                <span className="px-sm py-0.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-sm">
+                  Étudiant
+                </span>
+              </div>
+            )}
+            {publicMode ? (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="min-h-[40px] px-md py-xs rounded-full bg-primary text-on-primary font-body text-label-sm"
+              >
+                Se connecter
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onLogout}
+                aria-label="Déconnexion"
+                className="min-h-[40px] px-sm lg:px-md py-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-body text-label-sm inline-flex items-center gap-xs hover:border-primary"
+              >
+                <Icon name="logout" className="text-[18px]" />
+                <span className="hidden sm:inline">Déconnexion</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-page-mobile lg:px-page-desktop py-md lg:py-lg flex flex-col gap-lg">
-        {!online && (
+        {(!online || menuStale) && (
           <AlertBanner
             tone="warning"
-            title="Connexion Internet indisponible"
-            message="Tu peux consulter les éléments déjà chargés, mais les nouvelles commandes et annulations nécessitent une connexion."
+            title={
+              menuUpdatedAt
+                ? online
+                  ? "Menu précédent conservé"
+                  : "Menu consulté hors connexion"
+                : "Connexion Internet indisponible"
+            }
+            message={
+              menuUpdatedAt
+                ? `Ce menu peut être ancien. Dernière mise à jour : ${new Date(menuUpdatedAt).toLocaleString("fr-FR")}. Les commandes nécessitent une connexion Internet.`
+                : "Le menu n’est pas encore disponible hors connexion. Reconnecte-toi pour le charger."
+            }
           />
         )}
 
@@ -769,9 +815,16 @@ export default function StudentView({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigation étudiant mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-container-lowest border-t border-outline-variant px-xs py-xs grid grid-cols-4 gap-xs"
+        className={`lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-container-lowest border-t border-outline-variant px-xs py-xs grid ${
+          publicMode ? "grid-cols-2" : "grid-cols-4"
+        } gap-xs`}
       >
-        {[
+        {(publicMode
+          ? [
+              { id: "Menu", label: "Menu", icon: "restaurant_menu" },
+              { id: "Panier", label: "Panier", icon: "shopping_basket", badge: cartQuantity },
+            ]
+          : [
           { id: "Menu", label: "Menu", icon: "restaurant_menu" },
           {
             id: "Panier",
@@ -791,7 +844,7 @@ export default function StudentView({
             icon: "notifications",
             dot: readyOrders.length > 0,
           },
-        ].map((item) => {
+        ]).map((item) => {
           const isCurrent = activeTab === item.id;
           return (
             <button

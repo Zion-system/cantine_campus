@@ -17,6 +17,12 @@ import {
   VAPID_PUBLIC_KEY,
   vapidBytes
 } from './lib/format.js';
+import { checkoutAction, postLoginTab } from './lib/checkout.js';
+import { readCart, saveCart } from './lib/cart-storage.js';
+import {
+  readPublicMenuCache,
+  savePublicMenuCache
+} from './lib/public-menu-cache.js';
 import './style.css';
 
 export default function App() {
@@ -25,6 +31,19 @@ export default function App() {
       return JSON.parse(sessionStorage.getItem('cantine-auth') || 'null');
     } catch {
       return null;
+    }
+  });
+
+  const [showAuth, setShowAuth] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.has('verify') || params.has('reset');
+  });
+  const [checkoutPending, setCheckoutPending] = useState(() => {
+    try {
+      return window.localStorage.getItem('chez-mr-raoul-checkout-pending') === 'true';
+    } catch {
+      return false;
     }
   });
 
@@ -47,11 +66,17 @@ export default function App() {
   const [resetBusy, setResetBusy] = useState(false);
 
   // Navigation & data states
-  const [studentTab, setStudentTab] = useState('Menu');
+  const [studentTab, setStudentTab] = useState(() =>
+    checkoutPending ? 'Panier' : 'Menu'
+  );
   const [staffTab, setStaffTab] = useState('Commandes');
   const [managerTab, setManagerTab] = useState('Activité');
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(() => readPublicMenuCache()?.dishes || []);
+  const [menuUpdatedAt, setMenuUpdatedAt] = useState(
+    () => readPublicMenuCache()?.updatedAt || null
+  );
+  const [menuStale, setMenuStale] = useState(() => Boolean(readPublicMenuCache()));
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
 
@@ -59,7 +84,7 @@ export default function App() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
 
-  const [cart, setCart] = useState({});
+  const [cart, setCart] = useState(() => readCart());
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [toast, setToast] = useState('');
@@ -96,15 +121,36 @@ export default function App() {
           : currentRole === 'STAFF'
           ? '/staff/dishes'
           : '/dishes';
-      const data = await apiRequest(endpoint, { token: currentToken });
+      if (endpoint === '/dishes') {
+        const cached = readPublicMenuCache();
+        setProducts(cached?.dishes.map(normalizedDish) || []);
+        setMenuUpdatedAt(cached?.updatedAt || null);
+        setMenuStale(Boolean(cached));
+      }
+      const data = await apiRequest(
+        endpoint,
+        endpoint === '/dishes' ? {} : { token: currentToken }
+      );
       setProducts(data.map(normalizedDish));
+      if (endpoint === '/dishes') {
+        const cached = savePublicMenuCache(data);
+        if (cached) setMenuUpdatedAt(cached.updatedAt);
+        setMenuStale(false);
+      }
     } catch (e) {
+      if (endpoint === '/dishes') {
+        setMenuStale(Boolean(readPublicMenuCache()));
+      }
       setProductsError(e.message || 'Impossible de charger les plats.');
       throw e;
     } finally {
       setProductsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    saveCart(cart);
+  }, [cart]);
 
   const loadOrders = useCallback(
     async currentToken => {
@@ -147,7 +193,12 @@ export default function App() {
   }, [loadProducts, token, role]);
 
   useEffect(() => {
-    const onlineNow = () => setOnline(true);
+    const onlineNow = () => {
+      setOnline(true);
+      if (!role || role === 'STUDENT') {
+        loadProducts(token, role).catch(() => {});
+      }
+    };
     const offlineNow = () => setOnline(false);
     window.addEventListener('online', onlineNow);
     window.addEventListener('offline', offlineNow);
@@ -156,7 +207,7 @@ export default function App() {
       window.removeEventListener('online', onlineNow);
       window.removeEventListener('offline', offlineNow);
     };
-  }, []);
+  }, [loadProducts, role, token]);
 
   useEffect(() => {
     if (
@@ -218,6 +269,11 @@ export default function App() {
         if (alive) {
           sessionStorage.removeItem('cantine-auth');
           setAuth(null);
+          setOrders([]);
+          const cached = readPublicMenuCache();
+          setProducts(cached?.dishes.map(normalizedDish) || []);
+          setMenuUpdatedAt(cached?.updatedAt || null);
+          setMenuStale(Boolean(cached));
         }
       });
     return () => {
@@ -316,6 +372,16 @@ export default function App() {
       const next = { token: data.token, user: data.user };
       sessionStorage.setItem('cantine-auth', JSON.stringify(next));
       setAuth(next);
+      if (data.user.role === 'STUDENT') {
+        setStudentTab(postLoginTab(data.user.role, checkoutPending));
+      }
+      setCheckoutPending(false);
+      try {
+        window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
+      } catch (error) {
+        console.warn('Impossible de mettre à jour l’étape de commande.', error);
+      }
+      setShowAuth(false);
       setPassword('');
       say(`Bienvenue, ${data.user.name || data.user.email}.`);
     } catch (err) {
@@ -429,7 +495,19 @@ export default function App() {
     sessionStorage.removeItem('cantine-auth');
     setAuth(null);
     setOrders([]);
+    const cached = readPublicMenuCache();
+    setProducts(cached?.dishes.map(normalizedDish) || []);
+    setMenuUpdatedAt(cached?.updatedAt || null);
+    setMenuStale(Boolean(cached));
     setCart({});
+    setCheckoutPending(false);
+    setShowAuth(false);
+    try {
+      window.localStorage.removeItem('chez-mr-raoul-cart');
+      window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
+    } catch (error) {
+      console.warn('Impossible de supprimer les données locales du panier.', error);
+    }
     setConfirmation(null);
     setStudentTab('Menu');
     setStaffTab('Commandes');
@@ -438,8 +516,23 @@ export default function App() {
   }
 
   async function placeOrder() {
-    if (!online) {
+    const action = checkoutAction({ online, role });
+    if (action === 'offline') {
       say('Pas de connexion Internet. Ta commande n’a pas été envoyée.');
+      return;
+    }
+    if (action === 'authenticate') {
+      setCheckoutPending(true);
+      try {
+        window.localStorage.setItem('chez-mr-raoul-checkout-pending', 'true');
+      } catch (error) {
+        console.warn('Impossible de conserver la reprise de commande.', error);
+      }
+      setShowAuth(true);
+      return;
+    }
+    if (action !== 'submit') {
+      say('Ce profil ne peut pas envoyer de commande étudiant.');
       return;
     }
     const items = Object.entries(cart)
@@ -728,7 +821,7 @@ export default function App() {
     </div>
   ) : null;
 
-  if (!auth) {
+  if (!auth && showAuth) {
     return (
       <>
         <AuthView
@@ -767,6 +860,51 @@ export default function App() {
           onRequestPasswordReset={requestPasswordReset}
           onSubmitPasswordReset={submitPasswordReset}
           onResendVerification={resendVerification}
+          checkoutIntent={checkoutPending}
+          onBackToMenu={() => {
+            setShowAuth(false);
+            setCheckoutPending(false);
+            try {
+              window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
+            } catch (error) {
+              console.warn('Impossible de mettre à jour l’étape de commande.', error);
+            }
+          }}
+        />
+        {toastNode}
+      </>
+    );
+  }
+
+  if (!auth) {
+    return (
+      <>
+        <StudentView
+          publicMode
+          displayName=""
+          online={online}
+          menuUpdatedAt={menuUpdatedAt}
+          menuStale={menuStale}
+          onOpenAuth={() => setShowAuth(true)}
+          onLogout={() => {}}
+          studentTab={studentTab}
+          setStudentTab={setStudentTab}
+          products={products}
+          productsLoading={productsLoading}
+          productsError={productsError}
+          onRetryProducts={() => loadProducts(null, null).catch(() => {})}
+          orders={[]}
+          ordersLoading={false}
+          ordersError=""
+          onRetryOrders={() => {}}
+          cart={cart}
+          onAddCart={addCart}
+          onPlaceOrder={placeOrder}
+          onCancelOrder={() => false}
+          onRequestNotif={() => {}}
+          confirmation={confirmation}
+          setConfirmation={setConfirmation}
+          busy={busy}
         />
         {toastNode}
       </>
@@ -781,7 +919,11 @@ export default function App() {
         <StudentView
           displayName={displayName}
           online={online}
+          menuUpdatedAt={menuUpdatedAt}
+          menuStale={menuStale}
+          publicMode={false}
           onLogout={logout}
+          onOpenAuth={() => setShowAuth(true)}
           studentTab={studentTab}
           setStudentTab={setStudentTab}
           products={products}
