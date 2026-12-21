@@ -27,6 +27,7 @@ import {
   listDishCategories,
   normalizeDishCategoryName
 } from './dish-categories.js';
+import { createEmailVerificationHandler } from './email-verification.js';
 
 const app = express();
 const isVercel = Boolean(process.env.VERCEL);
@@ -209,17 +210,16 @@ app.post('/api/auth/reset-password', passwordResetLimiter, async (req, res) => {
   else sendPasswordChangedNotice(entry.user.email, entry.user.name).catch(() => {});
   res.json({ message: 'Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.' });
 });
-app.post('/api/auth/verify-email', authLimiter, async (req, res) => {
-  const token = req.body?.token;
-  if (typeof token !== 'string' || token.length !== 64) return fail(res, 400, 'Lien de confirmation invalide ou expiré.');
-  const entry = await db.emailVerificationToken.findUnique({ where: { tokenHash: hashVerificationToken(token) } });
-  if (!entry || entry.purpose !== 'VERIFY_EMAIL' || entry.expiresAt <= new Date()) {
-    if (entry) await db.emailVerificationToken.delete({ where: { id: entry.id } });
-    return fail(res, 400, 'Lien de confirmation invalide ou expiré.');
-  }
-  await db.$transaction([db.user.update({ where: { id: entry.userId }, data: { emailVerifiedAt: new Date() } }), db.emailVerificationToken.delete({ where: { id: entry.id } })]);
-  res.json({ message: 'Adresse e-mail confirmée. Tu peux maintenant te connecter.' });
-});
+app.post(
+  '/api/auth/verify-email',
+  authLimiter,
+  createEmailVerificationHandler({
+    db,
+    hashVerificationToken,
+    tokenFor,
+    cleanUser
+  })
+);
 app.get('/api/me', auth, async (req, res) => {
   const user = await db.user.findUnique({ where: { id: req.auth.sub } });
   if (!user) return fail(res, 401, 'Compte introuvable.'); res.json(cleanUser(user));

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkoutAction, postLoginTab } from '../src/lib/checkout.js';
 import { readCart, saveCart } from '../src/lib/cart-storage.js';
+import { persistAuthSession } from '../src/lib/auth-session.js';
 import {
   readPublicMenuCache,
   savePublicMenuCache
@@ -51,6 +52,41 @@ test('student authentication returns checkout visitors to their preserved cart',
   const cart = { 'dish-1': 2 };
   saveCart(cart, storage);
   assert.deepEqual(readCart(storage), cart);
+});
+
+test('email verification session opens the student cart without clearing it', () => {
+  const cartStorage = createStorage();
+  const sessionStorage = createStorage();
+  const cart = { 'dish-1': 2 };
+  saveCart(cart, cartStorage);
+
+  const auth = persistAuthSession(
+    {
+      token: 'short-response-session',
+      user: {
+        id: 'student-1',
+        name: 'Étudiant',
+        email: 'student@example.com',
+        role: 'STUDENT'
+      }
+    },
+    sessionStorage
+  );
+
+  assert.equal(JSON.parse(sessionStorage.getItem('cantine-auth')).token, auth.token);
+  assert.equal(postLoginTab(auth.user.role, true), 'Panier');
+  assert.deepEqual(readCart(cartStorage), cart);
+});
+
+test('auth session persistence rejects unrecognized roles', () => {
+  assert.throws(
+    () =>
+      persistAuthSession(
+        { token: 'token', user: { role: 'CASHIER' } },
+        createStorage()
+      ),
+    /profil autorisé/
+  );
 });
 
 test('the public menu API filters dishes and order endpoints remain protected', async () => {

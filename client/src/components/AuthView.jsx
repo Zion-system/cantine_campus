@@ -20,6 +20,7 @@ export default function AuthView({
   setAuthSuccess,
   pendingVerification,
   setPendingVerification,
+  verificationBusy = false,
   showResend,
   setShowResend,
   resendBusy,
@@ -51,15 +52,17 @@ export default function AuthView({
     setLocalError("");
   }, [register, forgotMode, resetToken, pendingVerification]);
 
-  const activeView = resetToken
-    ? "reset"
-    : forgotMode
-      ? "forgot"
-      : pendingVerification
-        ? "verify"
-        : register
-          ? "register"
-          : "login";
+  const activeView = verificationBusy
+    ? "checking"
+    : resetToken
+      ? "reset"
+      : forgotMode
+        ? "forgot"
+        : pendingVerification
+          ? "verify"
+          : register
+            ? "register"
+            : "login";
 
   const featuredDish = products.find((p) => p.published && p.available) || null;
   const displayedError = localError || authError;
@@ -270,6 +273,22 @@ export default function AuthView({
           )}
 
           <section className="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg sm:p-xl shadow-card flex flex-col gap-lg">
+            {activeView === "checking" && (
+              <div role="status" className="flex items-center gap-md">
+                <Icon
+                  name="progress_activity"
+                  className="text-[24px] text-primary animate-spin"
+                />
+                <div>
+                  <h2 className="font-headline text-headline-sm text-on-surface">
+                    Confirmation en cours
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Nous confirmons ton adresse et préparons ta connexion.
+                  </p>
+                </div>
+              </div>
+            )}
             {(activeView === "login" || activeView === "register") && (
               <div
                 className="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant"
@@ -424,16 +443,22 @@ export default function AuthView({
                 </button>
 
                 {showResend && (
-                  <button
-                    type="button"
-                    disabled={resendBusy || !email.trim() || !password}
-                    onClick={onResendVerification}
-                    className="w-full min-h-[44px] px-md py-sm rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-md hover:bg-surface-container disabled:opacity-50"
-                  >
-                    {resendBusy
-                      ? "Envoi en cours…"
-                      : "Renvoyer le lien de confirmation"}
-                  </button>
+                  <>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      Pour demander un nouveau lien, saisis ton adresse e-mail
+                      et ton mot de passe ci-dessus.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={resendBusy || !email.trim() || !password}
+                      onClick={onResendVerification}
+                      className="w-full min-h-[44px] px-md py-sm rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-md hover:bg-surface-container disabled:opacity-50"
+                    >
+                      {resendBusy
+                        ? "Envoi en cours…"
+                        : "Demander un nouveau lien"}
+                    </button>
+                  </>
                 )}
               </form>
             )}

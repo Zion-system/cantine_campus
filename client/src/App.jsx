@@ -19,6 +19,7 @@ import {
 } from './lib/format.js';
 import { checkoutAction, postLoginTab } from './lib/checkout.js';
 import { readCart, saveCart } from './lib/cart-storage.js';
+import { persistAuthSession } from './lib/auth-session.js';
 import {
   readPublicMenuCache,
   savePublicMenuCache
@@ -39,6 +40,16 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     return params.has('verify') || params.has('reset');
   });
+  const [verificationPrompt, setVerificationPrompt] = useState(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('verify') &&
+    !new URLSearchParams(window.location.search).has('reset')
+  );
+  const [verificationBusy, setVerificationBusy] = useState(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('verify') &&
+    !new URLSearchParams(window.location.search).has('reset')
+  );
   const [checkoutPending, setCheckoutPending] = useState(() => {
     try {
       return window.localStorage.getItem('chez-mr-raoul-checkout-pending') === 'true';
@@ -110,6 +121,24 @@ export default function App() {
 
   const token = auth?.token;
   const role = auth?.user?.role;
+
+  function enterAuthenticatedSession(data) {
+    const next = persistAuthSession(data, window.sessionStorage);
+    setAuth(next);
+    if (next.user.role === 'STUDENT') {
+      setStudentTab(postLoginTab(next.user.role, checkoutPending));
+    }
+    setCheckoutPending(false);
+    try {
+      window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
+    } catch (error) {
+      console.warn('Impossible de mettre à jour l’étape de commande.', error);
+    }
+    setShowAuth(false);
+    setVerificationPrompt(false);
+    setPassword('');
+    return next;
+  }
 
   const loadProducts = useCallback(async (currentToken, currentRole) => {
     setProductsLoading(true);
@@ -234,11 +263,20 @@ export default function App() {
       return;
     }
     if (!verificationToken) return;
+    setVerificationBusy(true);
     apiRequest('/auth/verify-email', {
       method: 'POST',
       body: { token: verificationToken }
     })
       .then(result => {
+        if (result?.token && result?.user?.role === 'STUDENT') {
+          const next = enterAuthenticatedSession(result);
+          setAuthError('');
+          setAuthSuccess('');
+          setShowResend(false);
+          say(`Bienvenue, ${next.user.name || next.user.email}.`);
+          return;
+        }
         setAuthSuccess(
           result.message ||
             'Adresse e-mail confirmée. Tu peux maintenant te connecter.'
@@ -246,12 +284,22 @@ export default function App() {
         setAuthError('');
         setRegister(false);
         setPendingVerification(false);
+        setShowResend(false);
       })
       .catch(err => {
-        setAuthError(err.message || 'Lien invalide ou expiré.');
+        const invalidLink = err.message?.includes('Lien de confirmation');
+        setAuthError(
+          invalidLink
+            ? 'Ce lien est invalide, expiré ou déjà utilisé. Tu peux demander un nouveau lien ci-dessous ou te connecter normalement.'
+            : err.message || 'Impossible de confirmer cette adresse pour le moment.'
+        );
         setAuthSuccess('');
-        setShowResend(true);
-      });
+        setShowResend(Boolean(invalidLink));
+        setRegister(false);
+        setPendingVerification(false);
+        setForgotMode(false);
+      })
+      .finally(() => setVerificationBusy(false));
   }, []);
 
   useEffect(() => {
@@ -360,29 +408,7 @@ export default function App() {
         return;
       }
 
-      if (!data?.token || !data?.user?.role) {
-        throw new Error('La réponse de connexion est incomplète. Réessaie.');
-      }
-      if (!['STUDENT', 'STAFF', 'MANAGER'].includes(data.user.role)) {
-        throw new Error(
-          'Ce compte n’a pas de profil autorisé. Contacte le responsable de la cantine.'
-        );
-      }
-
-      const next = { token: data.token, user: data.user };
-      sessionStorage.setItem('cantine-auth', JSON.stringify(next));
-      setAuth(next);
-      if (data.user.role === 'STUDENT') {
-        setStudentTab(postLoginTab(data.user.role, checkoutPending));
-      }
-      setCheckoutPending(false);
-      try {
-        window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
-      } catch (error) {
-        console.warn('Impossible de mettre à jour l’étape de commande.', error);
-      }
-      setShowAuth(false);
-      setPassword('');
+      const next = enterAuthenticatedSession(data);
       say(`Bienvenue, ${data.user.name || data.user.email}.`);
     } catch (err) {
       const m = err.message || '';
@@ -821,7 +847,7 @@ export default function App() {
     </div>
   ) : null;
 
-  if (!auth && showAuth) {
+  if (showAuth && (!auth || verificationPrompt)) {
     return (
       <>
         <AuthView
@@ -842,6 +868,7 @@ export default function App() {
           setAuthSuccess={setAuthSuccess}
           pendingVerification={pendingVerification}
           setPendingVerification={setPendingVerification}
+          verificationBusy={verificationBusy}
           showResend={showResend}
           setShowResend={setShowResend}
           resendBusy={resendBusy}
@@ -863,6 +890,7 @@ export default function App() {
           checkoutIntent={checkoutPending}
           onBackToMenu={() => {
             setShowAuth(false);
+            setVerificationPrompt(false);
             setCheckoutPending(false);
             try {
               window.localStorage.removeItem('chez-mr-raoul-checkout-pending');
