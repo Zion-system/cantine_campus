@@ -6,16 +6,16 @@ Le panneau admin est relié aux routes serveur et aux données persistées : syn
 
 ## Migration et création du compte admin
 
-La migration ajoutée dans `server/prisma/migrations/20261222120000_admin_panel_foundation/` est additive. **Elle n’a pas été appliquée**. Ne l’appliquer qu’après validation et sauvegarde de la base :
+La migration `server/prisma/migrations/20261222120000_admin_panel_foundation/` est additive. Son état dépend de l’environnement : vérifie avant toute action avec `prisma migrate status`. Fais une sauvegarde restaurable avant d’appliquer les migrations en attente :
 
 ```bash
 npm run db:deploy --workspace cantine-campus-api
 ```
 
-Pour promouvoir le compte administrateur unique après migration, configurer `ADMIN_BOOTSTRAP_EMAIL` avec l’adresse déjà enregistrée du compte autorisé, puis exécuter une seule fois :
+Pour promouvoir le compte administrateur unique après migration, utiliser l’adresse déjà enregistrée d’un compte actif dont l’e-mail est confirmé. Exécuter la commande une seule fois en remplaçant l’adresse d’exemple :
 
 ```bash
-npm run admin:bootstrap --workspace cantine-campus-api
+npm run admin:bootstrap --workspace cantine-campus-api -- --email=admin@example.org --confirm-existing-verified-account
 ```
 
 Le script ne crée pas d’admin supplémentaire et ne doit être exécuté qu’avec les secrets d’environnement de confiance. Le rôle `ADMIN` n’est jamais attribuable depuis les routes de gestion d’équipe.

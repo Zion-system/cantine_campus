@@ -980,7 +980,7 @@ export default function App() {
   return (
     <>
       {role === 'ADMIN' && (
-        <AdminView displayName={displayName} onLogout={logout} />
+        <AdminView token={auth.token} displayName={displayName} onLogout={logout} />
       )}
 
       {role === 'STUDENT' && (
