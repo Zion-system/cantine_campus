@@ -43,7 +43,7 @@ export function createAdminController(db, { bcrypt, randomToken, hashToken, send
           const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));
           const key = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
           const weekday = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Brazzaville', weekday: 'short' }).format(user.createdAt);
-          const row = byDay.get(key) || { date: key, weekday, STUDENT: 0, STAFF: 0, MANAGER: 0, ADMIN: 0, total: 0 };
+          const row = byDay.get(key) || { date: key, weekday, STUDENT: 0, PROFESSOR: 0, STAFF: 0, MANAGER: 0, ADMIN: 0, total: 0 };
           row[user.role] += 1; row.total += 1; byDay.set(key, row);
         }
         const topProducts = aggregateSalesItems(items).products.slice(0, 10);
@@ -62,7 +62,7 @@ export function createAdminController(db, { bcrypt, randomToken, hashToken, send
         const page = Math.max(1, Math.min(10_000, Number.parseInt(req.query.page, 10) || 1));
         const pageSize = 25;
         const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
-        const role = ['STUDENT', 'STAFF', 'MANAGER', 'ADMIN'].includes(req.query.role) ? req.query.role : undefined;
+        const role = ['STUDENT', 'PROFESSOR', 'STAFF', 'MANAGER', 'ADMIN'].includes(req.query.role) ? req.query.role : undefined;
         const status = ['PENDING', 'RESUBMITTED', 'CORRECTION_REQUIRED', 'VERIFIED', 'DISABLED'].includes(req.query.status) ? req.query.status : undefined;
         const where = {
           ...(role ? { role } : {}),

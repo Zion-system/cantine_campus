@@ -40,6 +40,7 @@ test('checkout requires authentication online and refuses to queue offline order
   assert.equal(checkoutAction({ online: false, role: 'STUDENT' }), 'offline');
   assert.equal(checkoutAction({ online: true, role: 'STUDENT' }), 'submit');
   assert.equal(checkoutAction({ online: true, role: 'STAFF' }), 'forbidden');
+  assert.equal(checkoutAction({ online: true, role: 'PROFESSOR' }), 'submit');
   assert.equal(checkoutAction({ online: true, role: 'MANAGER' }), 'forbidden');
 });
 
@@ -47,6 +48,7 @@ test('student authentication returns checkout visitors to their preserved cart',
   assert.equal(postLoginTab('STUDENT', true), 'Panier');
   assert.equal(postLoginTab('STUDENT', false), 'Menu');
   assert.equal(postLoginTab('MANAGER', true), 'Menu');
+  assert.equal(postLoginTab('PROFESSOR', true), 'Panier');
 
   const storage = createStorage();
   const cart = { 'dish-1': 2 };
@@ -88,6 +90,14 @@ test('auth session persistence accepts a server-issued admin role', () => {
   assert.equal(JSON.parse(storage.getItem('cantine-auth')).user.role, 'ADMIN');
 });
 
+test('auth session persistence accepts the server-issued professor role', () => {
+  const session = persistAuthSession(
+    { token: 'server-issued-professor-session', user: { id: 'professor-1', role: 'PROFESSOR' } },
+    createStorage()
+  );
+  assert.equal(session.user.role, 'PROFESSOR');
+});
+
 test('auth session persistence rejects unrecognized roles', () => {
   assert.throws(
     () =>
@@ -111,8 +121,8 @@ test('the public menu API filters dishes and order endpoints remain protected', 
   assert.match(publicMenu[0], /published:\s*true,\s*available:\s*true/);
   assert.doesNotMatch(publicMenu[0], /roles?\(/);
   assert.match(source, /app\.get\('\/api\/orders',\s*auth,/);
-  assert.match(source, /app\.post\('\/api\/orders',\s*auth,\s*roles\('STUDENT'\)/);
-  assert.match(source, /role:\s*'STUDENT',\s*emailVerifiedAt:\s*null/);
+  assert.match(source, /app\.post\('\/api\/orders',\s*auth,\s*roles\('STUDENT',\s*'PROFESSOR'\)/);
+  assert.match(source, /role:\s*profileType,[\s\S]*emailVerifiedAt:\s*null/);
   assert.match(source, /app\.get\('\/api\/manager\/summary',\s*auth,\s*roles\('MANAGER'\)/);
   assert.match(source, /app\.get\('\/api\/staff\/dishes',\s*auth,\s*roles\('STAFF','MANAGER'\)/);
 });

@@ -28,6 +28,8 @@ import {
   normalizeDishCategoryName
 } from './dish-categories.js';
 import { createEmailVerificationHandler } from './email-verification.js';
+import { createGoogleAuthHandler } from './google-auth.js';
+import { OAuth2Client } from 'google-auth-library';
 import { createAdminRouter } from './routes/admin-routes.js';
 
 const app = express();
@@ -35,6 +37,8 @@ const isVercel = Boolean(process.env.VERCEL);
 const db = globalThis.__cantinePrisma ?? new PrismaClient();
 if (!globalThis.__cantinePrisma) globalThis.__cantinePrisma = db;
 const JWT_SECRET = process.env.JWT_SECRET;
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const googleOAuthClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 if (!JWT_SECRET || JWT_SECRET.length < 32) console.warn('WARNING: configure un secret JWT_SECRET d’au moins 32 caractères.');
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.org', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
@@ -140,6 +144,15 @@ app.get('/api/health', async (_req, res) => {
   try { await db.$queryRaw`SELECT 1`; res.json({ ok: true }); }
   catch { fail(res, 503, 'Base de données indisponible.'); }
 });
+app.post('/api/auth/google', authLimiter, createGoogleAuthHandler({
+  db,
+  googleClient: googleOAuthClient,
+  clientId: GOOGLE_CLIENT_ID,
+  bcrypt,
+  randomSecret: () => randomBytes(32).toString('hex'),
+  tokenFor,
+  cleanUser
+}));
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   const { email, password } = req.body || {};
   if (!validText(email, 254) || typeof password !== 'string') return fail(res, 400, 'Identifiants invalides.');
@@ -152,11 +165,13 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 // Inscription publique uniquement étudiant; comptes personnel/gérant provisionnés par un administrateur.
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   const { name, email, password } = req.body || {};
+  const profileType = req.body?.profileType ?? 'STUDENT';
+  if (!['STUDENT', 'PROFESSOR'].includes(profileType)) return fail(res, 400, 'Type de profil invalide.');
   if (!validText(name, 100) || !validText(email, 254) || !validPassword(password)) return fail(res, 400, 'Nom, courriel et mot de passe (8 caractères minimum) requis.');
   const normalizedEmail = email.trim().toLowerCase();
   let user;
   try {
-    user = await db.user.create({ data: { name: name.trim(), email: normalizedEmail, passwordHash: await bcrypt.hash(password, 12), role: 'STUDENT', emailVerifiedAt: null } });
+    user = await db.user.create({ data: { name: name.trim(), email: normalizedEmail, passwordHash: await bcrypt.hash(password, 12), role: profileType, ...(profileType === 'PROFESSOR' ? { studentVerificationStatus: 'VERIFIED' } : {}), emailVerifiedAt: null } });
     const token = randomBytes(32).toString('hex');
     await db.emailVerificationToken.create({ data: { userId: user.id, tokenHash: hashVerificationToken(token), expiresAt: new Date(Date.now() + 24 * 60 * 60_000) } });
     await sendVerificationEmail(user.email, user.name, token);
@@ -424,11 +439,11 @@ app.patch('/api/staff/dishes/:id/availability', auth, roles('STAFF','MANAGER'), 
 });
 app.get('/api/orders', auth, async (req, res) => {
   await expireReadyOrders().catch(e => console.error('Expiration des commandes impossible:', e.message));
-  const where = req.auth.role === 'STUDENT' ? { studentId: req.auth.sub } : req.auth.role === 'STAFF' ? { status: { in: ['PENDING','PREPARING','READY'] } } : {};
-  const take = req.auth.role === 'STUDENT' ? 100 : req.auth.role === 'STAFF' ? 300 : 500;
+  const where = ['STUDENT', 'PROFESSOR'].includes(req.auth.role) ? { studentId: req.auth.sub } : req.auth.role === 'STAFF' ? { status: { in: ['PENDING','PREPARING','READY'] } } : {};
+  const take = ['STUDENT', 'PROFESSOR'].includes(req.auth.role) ? 100 : req.auth.role === 'STAFF' ? 300 : 500;
   res.json(await db.order.findMany({ where, take, include: { items: { include: { dish: true } }, student: { select: { name: true } } }, orderBy: { createdAt: 'desc' } }));
 });
-app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
+app.post('/api/orders', auth, roles('STUDENT', 'PROFESSOR'), async (req, res) => {
   const { items, idempotencyKey } = req.body || {};
   if (!Array.isArray(items) || !items.length || items.length > 30 || typeof idempotencyKey !== 'string' || !/^[a-f0-9-]{36}$/i.test(idempotencyKey)) return fail(res, 400, 'Commande invalide. Réessaie.');
   const existing = await db.order.findUnique({ where: { idempotencyKey }, include: { items: { include: { dish: true } } } });
@@ -445,7 +460,7 @@ app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
         tx.dish.findMany({ where: { id: { in: [...normalized.keys()] }, published: true, available: true } })
       ]);
       if (!student?.isActive || !student.emailVerifiedAt) throw new Error('ACCOUNT_INACTIVE');
-      if (['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(student.studentVerificationStatus)) throw new Error('MATRICULE_CORRECTION_REQUIRED');
+      if (req.auth.role === 'STUDENT' && ['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(student.studentVerificationStatus)) throw new Error('MATRICULE_CORRECTION_REQUIRED');
       if (dishes.length !== normalized.size) throw new Error('DISH_UNAVAILABLE');
       const total = dishes.reduce((sum, d) => sum + d.price * normalized.get(d.id), 0);
       return tx.order.create({ data: { studentId: req.auth.sub, studentName: student.name, idempotencyKey, total, items: { create: dishes.map(d => ({ dishId: d.id, quantity: normalized.get(d.id), unitPrice: d.price, dishNameAtSale: d.name, categoryAtSale: d.category })) } }, include: { items: { include: { dish: true } }, student: { select: { name: true } } } });
@@ -459,7 +474,7 @@ app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
     throw e;
   }
 });
-app.post('/api/orders/:id/cancel', auth, roles('STUDENT'), async (req, res) => {
+app.post('/api/orders/:id/cancel', auth, roles('STUDENT', 'PROFESSOR'), async (req, res) => {
   try {
     const order = await db.$transaction(async tx => {
       const current = await tx.order.findUnique({ where: { id: req.params.id } });

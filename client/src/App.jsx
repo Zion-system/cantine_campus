@@ -61,6 +61,7 @@ export default function App() {
 
   // Auth form states
   const [register, setRegister] = useState(false);
+  const [profileType, setProfileType] = useState('STUDENT');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -128,7 +129,7 @@ export default function App() {
   function enterAuthenticatedSession(data) {
     const next = persistAuthSession(data, window.sessionStorage);
     setAuth(next);
-    if (next.user.role === 'STUDENT') {
+    if (next.user.role === 'STUDENT' || next.user.role === 'PROFESSOR') {
       setStudentTab(postLoginTab(next.user.role, checkoutPending));
     }
     setCheckoutPending(false);
@@ -227,7 +228,7 @@ export default function App() {
   useEffect(() => {
     const onlineNow = () => {
       setOnline(true);
-      if (!role || role === 'STUDENT') {
+      if (!role || role === 'STUDENT' || role === 'PROFESSOR') {
         loadProducts(token, role).catch(() => {});
       }
     };
@@ -243,7 +244,7 @@ export default function App() {
 
   useEffect(() => {
     if (
-      role === 'STUDENT' &&
+      ['STUDENT', 'PROFESSOR'].includes(role) &&
       new URLSearchParams(window.location.search).get('view') === 'orders'
     ) {
       setStudentTab('Commandes');
@@ -272,7 +273,7 @@ export default function App() {
       body: { token: verificationToken }
     })
       .then(result => {
-        if (result?.token && result?.user?.role === 'STUDENT') {
+        if (result?.token && ['STUDENT', 'PROFESSOR'].includes(result?.user?.role)) {
           const next = enterAuthenticatedSession(result);
           setAuthError('');
           setAuthSuccess('');
@@ -362,7 +363,7 @@ export default function App() {
   }, []);
 
   const ownOrders = useMemo(
-    () => orders.filter(o => role !== 'STUDENT' || o.studentId === auth?.user?.id),
+    () => orders.filter(o => !['STUDENT', 'PROFESSOR'].includes(role) || o.studentId === auth?.user?.id),
     [orders, role, auth?.user?.id]
   );
 
@@ -393,7 +394,7 @@ export default function App() {
       const data = wasRegister
         ? await apiRequest('/auth/register', {
             method: 'POST',
-            body: { name: fullName.trim(), email: email.trim(), password }
+            body: { name: fullName.trim(), email: email.trim(), password, profileType }
           })
         : await apiRequest('/auth/login', {
             method: 'POST',
@@ -428,6 +429,24 @@ export default function App() {
         : m;
       setAuthError(friendly || 'Une erreur est survenue. Réessaie dans un instant.');
       if (m.includes('non confirmée')) setShowResend(true);
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function authenticateWithGoogle(credential, selectedProfileType, allowSignup) {
+    setAuthBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const data = await apiRequest('/auth/google', {
+        method: 'POST',
+        body: { credential, profileType: selectedProfileType, allowSignup }
+      });
+      enterAuthenticatedSession(data);
+      say(`Bienvenue, ${data.user.name || data.user.email}.`);
+    } catch (error) {
+      setAuthError(error.message || 'Connexion Google impossible. Réessaie.');
     } finally {
       setAuthBusy(false);
     }
@@ -564,7 +583,7 @@ export default function App() {
 
   async function placeOrder() {
     const verificationStatus = auth?.user?.studentVerificationStatus;
-    if (['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(verificationStatus)) {
+    if (role === 'STUDENT' && ['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(verificationStatus)) {
       say('Renseigne ou corrige ton matricule et attends la confirmation avant de commander.');
       return;
     }
@@ -622,7 +641,7 @@ export default function App() {
       await loadOrders(token).catch(() => {});
       say(`Commande #${clean.displayId} enregistrée.`);
     } catch (e) {
-      if (role === 'STUDENT') {
+      if (role === 'STUDENT' || role === 'PROFESSOR') {
         apiRequest('/me', { token }).then(user => {
           setAuth(current => {
             if (!current || current.token !== token) return current;
@@ -891,6 +910,10 @@ export default function App() {
           online={online}
           register={register}
           setRegister={setRegister}
+          profileType={profileType}
+          setProfileType={setProfileType}
+          googleClientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}
+          onGoogleSignIn={authenticateWithGoogle}
           email={email}
           setEmail={setEmail}
           password={password}
@@ -983,9 +1006,10 @@ export default function App() {
         <AdminView token={auth.token} displayName={displayName} onLogout={logout} />
       )}
 
-      {role === 'STUDENT' && (
+      {['STUDENT', 'PROFESSOR'].includes(role) && (
         <StudentView
           displayName={displayName}
+          profileLabel={role === 'PROFESSOR' ? 'Professeur' : 'Étudiant'}
           online={online}
           menuUpdatedAt={menuUpdatedAt}
           menuStale={menuStale}
@@ -1062,7 +1086,7 @@ export default function App() {
         />
       )}
 
-      {!['STUDENT', 'STAFF', 'MANAGER', 'ADMIN'].includes(role) && (
+      {!['STUDENT', 'PROFESSOR', 'STAFF', 'MANAGER', 'ADMIN'].includes(role) && (
         <main className="min-h-screen bg-surface flex items-center justify-center p-md">
           <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-card flex flex-col gap-md text-center">
             <h1 className="font-headline text-headline-sm text-on-surface">

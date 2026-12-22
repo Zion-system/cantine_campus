@@ -18,6 +18,7 @@ import {
 
 export default function StudentView({
   displayName,
+  profileLabel = 'Étudiant',
   online,
   menuUpdatedAt,
   menuStale,
@@ -55,7 +56,8 @@ export default function StudentView({
   const [detailQty, setDetailQty] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [matriculeInput, setMatriculeInput] = useState(matricule);
-  const matriculeOrderBlocked = !publicMode && ['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(studentVerificationStatus);
+  const isStudentProfile = profileLabel === 'Étudiant';
+  const matriculeOrderBlocked = !publicMode && isStudentProfile && ['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(studentVerificationStatus);
   useEffect(() => setMatriculeInput(matricule), [matricule]);
 
   const publishedDishes = useMemo(
@@ -344,14 +346,14 @@ export default function StudentView({
                   Chez Mr Raoul
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant block truncate lg:hidden">
-                  {publicMode ? "Menu public" : `Bonjour ${displayName} · Étudiant`}
+                  {publicMode ? "Menu public" : `Bonjour ${displayName} · ${profileLabel}`}
                 </span>
               </div>
             </div>
 
             {/* Desktop Nav */}
             <nav
-              aria-label="Navigation étudiant"
+              aria-label={`Navigation ${profileLabel.toLowerCase()}`}
               className="hidden lg:flex items-center gap-xs"
             >
               {(publicMode
@@ -413,7 +415,7 @@ export default function StudentView({
               <div className="hidden lg:flex items-center gap-xs font-body text-body-sm text-on-surface-variant">
                 <span>{displayName}</span>
                 <span className="px-sm py-0.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-body text-label-sm">
-                  Étudiant
+                  {profileLabel}
                 </span>
               </div>
             )}
@@ -459,7 +461,7 @@ export default function StudentView({
           />
         )}
 
-        {!publicMode && studentVerificationStatus !== 'VERIFIED' && (
+        {!publicMode && isStudentProfile && studentVerificationStatus !== 'VERIFIED' && (
           <section className={`rounded-lg border p-md ${matriculeOrderBlocked ? 'bg-warning-container border-warning/30 text-on-warning-container' : 'bg-info-container border-info/30 text-on-info-container'}`} aria-live="polite">
             <div className="flex items-start gap-sm">
               <Icon name="badge" className="text-[20px] shrink-0" />
@@ -853,7 +855,7 @@ export default function StudentView({
 
       {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Navigation étudiant mobile"
+        aria-label={`Navigation ${profileLabel.toLowerCase()} mobile`}
         className={`lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-container-lowest border-t border-outline-variant px-xs py-xs grid ${
           publicMode ? "grid-cols-2" : "grid-cols-4"
         } gap-xs`}

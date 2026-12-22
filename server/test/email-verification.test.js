@@ -155,6 +155,17 @@ test('email confirmation signs in the student and restores the pending cart', as
   assert.deepEqual(readCart(cartStorage), cart);
 });
 
+test('email confirmation signs in a professor without requiring a matricule', async () => {
+  const { handler, state, getIssuedSessions } = createHarness({ role: 'PROFESSOR' });
+  const res = createResponse();
+  await handler({ body: { token: verificationToken } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.token, 'session-for-student-1');
+  assert.equal(res.body.user.role, 'PROFESSOR');
+  assert.equal(state.user.emailVerifiedAt instanceof Date, true);
+  assert.equal(getIssuedSessions(), 1);
+});
+
 test('an expired or already used confirmation link cannot issue a session', async () => {
   const expired = createHarness({ expiresAt: new Date(Date.now() - 1) });
   const expiredResponse = createResponse();

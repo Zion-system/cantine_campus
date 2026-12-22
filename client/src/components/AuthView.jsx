@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { money } from "../lib/format.js";
 import { AlertBanner, DishImage, Icon } from "./UiPrimitives.jsx";
+import GoogleSignInButton from './GoogleSignInButton.jsx';
 
 export default function AuthView({
   products = [],
   online,
   register,
   setRegister,
+  profileType = 'STUDENT',
+  setProfileType = () => {},
+  googleClientId = '',
+  onGoogleSignIn = () => {},
   email,
   setEmail,
   password,
@@ -346,7 +351,7 @@ export default function AuthView({
                     Content de te revoir
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                    Accède à ton espace étudiant, personnel ou gérant.
+                    Accède à ton espace étudiant, professeur, personnel ou gérant.
                   </p>
                 </div>
 
@@ -472,13 +477,20 @@ export default function AuthView({
               >
                 <div>
                   <h2 className="font-headline text-headline-md text-on-surface">
-                    Créer un compte étudiant
+                    Créer un compte {profileType === 'PROFESSOR' ? 'professeur' : 'étudiant'}
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant mt-xs">
-                    Commande tes repas à l’avance et règle directement au
-                    comptoir.
+                    Choisis ton profil. Les étudiants saisiront ensuite leur matricule; les professeurs n’en ont pas besoin.
                   </p>
                 </div>
+
+                <label className="flex flex-col gap-xs">
+                  <span className="font-body text-label-md text-on-surface">Je suis</span>
+                  <select value={profileType} onChange={event => setProfileType(event.target.value)} className="w-full min-h-[44px] px-md py-sm rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <option value="STUDENT">Étudiant·e</option>
+                    <option value="PROFESSOR">Professeur·e</option>
+                  </select>
+                </label>
 
                 <label className="flex flex-col gap-xs">
                   <span className="font-body text-label-md text-on-surface">
@@ -584,6 +596,19 @@ export default function AuthView({
               </form>
             )}
 
+            {(activeView === 'login' || activeView === 'register') && (
+              <div className="flex flex-col gap-sm">
+                <div className="flex items-center gap-sm text-on-surface-variant text-sm" aria-hidden="true">
+                  <span className="h-px flex-1 bg-outline-variant" /><span>ou</span><span className="h-px flex-1 bg-outline-variant" />
+                </div>
+                <GoogleSignInButton
+                  clientId={googleClientId}
+                  onCredential={credential => onGoogleSignIn(credential, profileType, activeView === 'register')}
+                  onError={message => setAuthError(message)}
+                />
+              </div>
+            )}
+
             {/* VERIFY EMAIL */}
             {activeView === "verify" && (
               <div className="flex flex-col gap-md">
@@ -597,7 +622,7 @@ export default function AuthView({
                   Un message de confirmation a été envoyé à{" "}
                   <strong className="text-on-surface">{email}</strong>. Ouvre le
                   lien reçu (pense aussi aux courriers indésirables) pour
-                  activer ton compte étudiant avant de te connecter.
+                  activer ton compte {profileType === 'PROFESSOR' ? 'professeur' : 'étudiant'} avant de te connecter.
                 </p>
                 <button
                   type="button"

@@ -67,7 +67,7 @@ export function createEmailVerificationHandler({
       throw error;
     }
 
-    if (user.role === 'STUDENT') {
+    if (user.role === 'STUDENT' || user.role === 'PROFESSOR') {
       return res.json({
         message: 'Adresse e-mail confirmée. Tu es connecté.',
         token: tokenFor(user),
