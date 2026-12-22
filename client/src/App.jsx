@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AuthView from './components/AuthView.jsx';
+import AdminView from './components/AdminView.jsx';
 import ManagerView from './components/ManagerView.jsx';
 import StaffView from './components/StaffView.jsx';
 import StudentView from './components/StudentView.jsx';
@@ -100,6 +101,8 @@ export default function App() {
   const [confirmation, setConfirmation] = useState(null);
   const [toast, setToast] = useState('');
   const [busy, setBusy] = useState(false);
+  const [matriculeSubmitting, setMatriculeSubmitting] = useState(false);
+  const [matriculeError, setMatriculeError] = useState('');
   const [online, setOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -541,7 +544,30 @@ export default function App() {
     say('Déconnexion effectuée.');
   }
 
+  async function submitStudentMatricule(matricule) {
+    setMatriculeSubmitting(true);
+    setMatriculeError('');
+    try {
+      const updated = await apiRequest('/student/matricule', { method: 'PATCH', token, body: { matricule } });
+      const next = { ...auth, user: { ...auth.user, ...updated } };
+      sessionStorage.setItem('cantine-auth', JSON.stringify(next));
+      setAuth(next);
+      say(updated.studentVerificationStatus === 'RESUBMITTED' ? 'Matricule corrigé. Attends sa confirmation avant de commander.' : 'Matricule envoyé pour vérification. Tu peux commander pendant la première vérification.');
+      return true;
+    } catch (error) {
+      setMatriculeError(error.message || 'Impossible d’enregistrer le matricule. Réessaie.');
+      return false;
+    } finally {
+      setMatriculeSubmitting(false);
+    }
+  }
+
   async function placeOrder() {
+    const verificationStatus = auth?.user?.studentVerificationStatus;
+    if (['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(verificationStatus)) {
+      say('Renseigne ou corrige ton matricule et attends la confirmation avant de commander.');
+      return;
+    }
     const action = checkoutAction({ online, role });
     if (action === 'offline') {
       say('Pas de connexion Internet. Ta commande n’a pas été envoyée.');
@@ -596,6 +622,16 @@ export default function App() {
       await loadOrders(token).catch(() => {});
       say(`Commande #${clean.displayId} enregistrée.`);
     } catch (e) {
+      if (role === 'STUDENT') {
+        apiRequest('/me', { token }).then(user => {
+          setAuth(current => {
+            if (!current || current.token !== token) return current;
+            const next = { ...current, user };
+            sessionStorage.setItem('cantine-auth', JSON.stringify(next));
+            return next;
+          });
+        }).catch(() => {});
+      }
       say(e.message);
     } finally {
       setBusy(false);
@@ -943,12 +979,22 @@ export default function App() {
 
   return (
     <>
+      {role === 'ADMIN' && (
+        <AdminView displayName={displayName} onLogout={logout} />
+      )}
+
       {role === 'STUDENT' && (
         <StudentView
           displayName={displayName}
           online={online}
           menuUpdatedAt={menuUpdatedAt}
           menuStale={menuStale}
+          matricule={auth.user.matricule || ''}
+          studentVerificationStatus={auth.user.studentVerificationStatus || 'NOT_SUBMITTED'}
+          matriculeReviewNote={auth.user.matriculeReviewNote || ''}
+          onSubmitMatricule={submitStudentMatricule}
+          matriculeSubmitting={matriculeSubmitting}
+          matriculeError={matriculeError}
           publicMode={false}
           onLogout={logout}
           onOpenAuth={() => setShowAuth(true)}
@@ -1016,7 +1062,7 @@ export default function App() {
         />
       )}
 
-      {!['STUDENT', 'STAFF', 'MANAGER'].includes(role) && (
+      {!['STUDENT', 'STAFF', 'MANAGER', 'ADMIN'].includes(role) && (
         <main className="min-h-screen bg-surface flex items-center justify-center p-md">
           <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-lg shadow-card flex flex-col gap-md text-center">
             <h1 className="font-headline text-headline-sm text-on-surface">

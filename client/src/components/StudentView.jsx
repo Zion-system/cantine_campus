@@ -21,6 +21,12 @@ export default function StudentView({
   online,
   menuUpdatedAt,
   menuStale,
+  matricule = '',
+  studentVerificationStatus = 'NOT_SUBMITTED',
+  matriculeReviewNote = '',
+  onSubmitMatricule = async () => false,
+  matriculeSubmitting = false,
+  matriculeError = '',
   publicMode = false,
   onOpenAuth,
   onLogout,
@@ -48,6 +54,9 @@ export default function StudentView({
   const [detail, setDetail] = useState(null);
   const [detailQty, setDetailQty] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [matriculeInput, setMatriculeInput] = useState(matricule);
+  const matriculeOrderBlocked = !publicMode && ['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(studentVerificationStatus);
+  useEffect(() => setMatriculeInput(matricule), [matricule]);
 
   const publishedDishes = useMemo(
     () => products.filter((p) => p.published && p.available),
@@ -302,7 +311,7 @@ export default function StudentView({
             )}
             <button
               type="button"
-              disabled={!cartQuantity || busy}
+              disabled={!cartQuantity || busy || matriculeOrderBlocked}
               onClick={onPlaceOrder}
               className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -448,6 +457,36 @@ export default function StudentView({
                 : "Le menu n’est pas encore disponible hors connexion. Reconnecte-toi pour le charger."
             }
           />
+        )}
+
+        {!publicMode && studentVerificationStatus !== 'VERIFIED' && (
+          <section className={`rounded-lg border p-md ${matriculeOrderBlocked ? 'bg-warning-container border-warning/30 text-on-warning-container' : 'bg-info-container border-info/30 text-on-info-container'}`} aria-live="polite">
+            <div className="flex items-start gap-sm">
+              <Icon name="badge" className="text-[20px] shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h2 className="font-body text-label-md">
+                  {studentVerificationStatus === 'NOT_SUBMITTED' ? 'Renseigne ton matricule étudiant' :
+                    studentVerificationStatus === 'CORRECTION_REQUIRED' ? 'Corrige ton matricule' :
+                    studentVerificationStatus === 'RESUBMITTED' ? 'Matricule corrigé · en attente de validation' :
+                    'Matricule en cours de vérification'}
+                </h2>
+                <p className="font-body text-body-sm mt-xs">
+                  {studentVerificationStatus === 'NOT_SUBMITTED' ? 'Saisis ton matricule pour envoyer ta première demande. Tu pourras commander pendant sa vérification.' :
+                    studentVerificationStatus === 'CORRECTION_REQUIRED' ? (matriculeReviewNote || 'Une correction est demandée. Après l’envoi du nouveau matricule, tes commandes resteront bloquées jusqu’à validation.') :
+                    studentVerificationStatus === 'RESUBMITTED' ? 'Tes nouvelles commandes sont bloquées jusqu’à la confirmation de l’administrateur.' :
+                    'Ta première demande est en attente. Tu peux commander normalement.'}
+                </p>
+                {['NOT_SUBMITTED','CORRECTION_REQUIRED'].includes(studentVerificationStatus) && (
+                  <form className="mt-sm flex flex-col sm:flex-row gap-sm" onSubmit={async event => { event.preventDefault(); await onSubmitMatricule(matriculeInput); }}>
+                    <label className="sr-only" htmlFor="student-matricule">Matricule étudiant</label>
+                    <input id="student-matricule" value={matriculeInput} onChange={event => setMatriculeInput(event.target.value)} required minLength={4} maxLength={40} autoComplete="off" placeholder="Ex. 2027N1198" className="min-h-[44px] flex-1 px-md rounded-md border border-outline-variant bg-surface text-on-surface" />
+                    <button type="submit" disabled={!online || matriculeSubmitting} className="min-h-[44px] px-md rounded-full bg-primary text-on-primary font-body text-label-md disabled:opacity-50">{matriculeSubmitting ? 'Envoi…' : studentVerificationStatus === 'CORRECTION_REQUIRED' ? 'Envoyer la correction' : 'Envoyer mon matricule'}</button>
+                  </form>
+                )}
+                {matriculeError && <p role="alert" className="font-body text-body-sm text-error mt-xs">{matriculeError}</p>}
+              </div>
+            </div>
+          </section>
         )}
 
         {/* MENU (and Desktop persistent Cart sidebar) */}

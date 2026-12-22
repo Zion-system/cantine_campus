@@ -1,4 +1,4 @@
-const allowedRoles = new Set(['STUDENT', 'STAFF', 'MANAGER']);
+const allowedRoles = new Set(['STUDENT', 'STAFF', 'MANAGER', 'ADMIN']);
 
 export function persistAuthSession(data, storage) {
   if (

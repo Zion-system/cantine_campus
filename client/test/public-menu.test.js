@@ -78,6 +78,16 @@ test('email verification session opens the student cart without clearing it', ()
   assert.deepEqual(readCart(cartStorage), cart);
 });
 
+test('auth session persistence accepts a server-issued admin role', () => {
+  const storage = createStorage();
+  const session = persistAuthSession(
+    { token: 'server-issued-admin-session', user: { id: 'admin-1', role: 'ADMIN' } },
+    storage
+  );
+  assert.equal(session.user.role, 'ADMIN');
+  assert.equal(JSON.parse(storage.getItem('cantine-auth')).user.role, 'ADMIN');
+});
+
 test('auth session persistence rejects unrecognized roles', () => {
   assert.throws(
     () =>

@@ -28,6 +28,7 @@ import {
   normalizeDishCategoryName
 } from './dish-categories.js';
 import { createEmailVerificationHandler } from './email-verification.js';
+import { createAdminRouter } from './routes/admin-routes.js';
 
 const app = express();
 const isVercel = Boolean(process.env.VERCEL);
@@ -86,7 +87,7 @@ async function auth(req, res, next) {
   } catch (err) { next(err); }
 }
 const roles = (...allowed) => (req, res, next) => allowed.includes(req.auth?.role) ? next() : fail(res, 403, 'Accès interdit.');
-const cleanUser = ({ id, name, email, role }) => ({ id, name, email, role });
+const cleanUser = ({ id, name, email, role, matricule, studentVerificationStatus, matriculeReviewNote }) => ({ id, name, email, role, ...(role === 'STUDENT' ? { matricule: matricule ?? null, studentVerificationStatus, matriculeReviewNote: matriculeReviewNote ?? null } : {}) });
 const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
 const resendLimiter = rateLimit({ windowMs: 60 * 60_000, limit: 3, standardHeaders: true, legacyHeaders: false });
 const hashVerificationToken = token => createHash('sha256').update(token).digest('hex');
@@ -125,6 +126,15 @@ async function sendPasswordChangedNotice(email, name) {
 }
 
 const validText = (v, max = 100) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
+const validEmailAddress = value => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+app.use('/api/admin', auth, roles('ADMIN'), createAdminRouter(db, {
+  bcrypt,
+  randomToken: bytes => randomBytes(bytes).toString('hex'),
+  hashToken: token => hashVerificationToken(token),
+  sendPasswordResetEmail,
+  validPassword,
+  isValidEmail: validEmailAddress
+}));
 
 app.get('/api/health', async (_req, res) => {
   try { await db.$queryRaw`SELECT 1`; res.json({ ok: true }); }
@@ -223,6 +233,27 @@ app.post(
 app.get('/api/me', auth, async (req, res) => {
   const user = await db.user.findUnique({ where: { id: req.auth.sub } });
   if (!user) return fail(res, 401, 'Compte introuvable.'); res.json(cleanUser(user));
+});
+app.patch('/api/student/matricule', auth, roles('STUDENT'), async (req, res) => {
+  const raw = req.body?.matricule;
+  if (typeof raw !== 'string' || raw.trim().length < 4 || raw.trim().length > 40 || !/^[A-Za-z0-9 -]+$/.test(raw.trim())) return fail(res, 400, 'Matricule invalide. Vérifie les lettres et chiffres.');
+  const matricule = raw.trim().replace(/\\s+/g, ' ').toUpperCase();
+  const matriculeNormalized = matricule.replace(/\\s/g, '');
+  try {
+    const result = await db.$transaction(async tx => {
+      const current = await tx.user.findUnique({ where: { id: req.auth.sub }, select: { studentVerificationStatus: true } });
+      if (!current) throw new Error('ACCOUNT_NOT_FOUND');
+      if (current.studentVerificationStatus === 'VERIFIED') throw new Error('MATRICULE_ALREADY_VERIFIED');
+      const nextStatus = ['CORRECTION_REQUIRED', 'RESUBMITTED'].includes(current.studentVerificationStatus) ? 'RESUBMITTED' : 'PENDING';
+      return tx.user.update({ where: { id: req.auth.sub }, data: { matricule, matriculeNormalized, matriculeReviewNote: null, studentVerificationStatus: nextStatus }, select: { id: true, studentVerificationStatus: true } });
+    });
+    res.json(result);
+  } catch (error) {
+    if (error.code === 'P2002') return fail(res, 409, 'Ce matricule est déjà associé à un compte. Contacte le responsable si tu penses qu’il s’agit d’une erreur.');
+    if (error.message === 'MATRICULE_ALREADY_VERIFIED') return fail(res, 409, 'Un matricule déjà confirmé ne peut pas être changé depuis cet écran.');
+    if (error.message === 'ACCOUNT_NOT_FOUND') return fail(res, 404, 'Compte introuvable.');
+    throw error;
+  }
 });
 app.get('/api/dishes', async (_req, res) => {
   try {
@@ -410,10 +441,11 @@ app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
   try {
     const result = await db.$transaction(async tx => {
       const [student, dishes] = await Promise.all([
-        tx.user.findUnique({ where: { id: req.auth.sub }, select: { name: true, isActive: true, emailVerifiedAt: true } }),
+        tx.user.findUnique({ where: { id: req.auth.sub }, select: { name: true, isActive: true, emailVerifiedAt: true, studentVerificationStatus: true } }),
         tx.dish.findMany({ where: { id: { in: [...normalized.keys()] }, published: true, available: true } })
       ]);
       if (!student?.isActive || !student.emailVerifiedAt) throw new Error('ACCOUNT_INACTIVE');
+      if (['NOT_SUBMITTED', 'CORRECTION_REQUIRED', 'RESUBMITTED'].includes(student.studentVerificationStatus)) throw new Error('MATRICULE_CORRECTION_REQUIRED');
       if (dishes.length !== normalized.size) throw new Error('DISH_UNAVAILABLE');
       const total = dishes.reduce((sum, d) => sum + d.price * normalized.get(d.id), 0);
       return tx.order.create({ data: { studentId: req.auth.sub, studentName: student.name, idempotencyKey, total, items: { create: dishes.map(d => ({ dishId: d.id, quantity: normalized.get(d.id), unitPrice: d.price, dishNameAtSale: d.name, categoryAtSale: d.category })) } }, include: { items: { include: { dish: true } }, student: { select: { name: true } } } });
@@ -422,6 +454,7 @@ app.post('/api/orders', auth, roles('STUDENT'), async (req, res) => {
   } catch (e) {
     if (e.message === 'DISH_UNAVAILABLE') return fail(res, 409, 'Un plat est maintenant indisponible. Actualise le menu.');
     if (e.message === 'ACCOUNT_INACTIVE') return fail(res, 403, 'Compte désactivé.');
+    if (e.message === 'MATRICULE_CORRECTION_REQUIRED') return fail(res, 403, 'Renseigne ou corrige ton matricule et attends sa confirmation avant de commander.');
     if (e.code === 'P2002') { const repeated = await db.order.findUnique({ where: { idempotencyKey }, include: { items: { include: { dish: true } }, student: { select: { name: true } } } }); if (repeated?.studentId === req.auth.sub) return res.json(repeated); }
     throw e;
   }

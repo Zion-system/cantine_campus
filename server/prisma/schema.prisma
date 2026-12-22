@@ -12,6 +12,15 @@ enum Role {
   STUDENT
   STAFF
   MANAGER
+  ADMIN
+}
+
+enum StudentVerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  RESUBMITTED
+  CORRECTION_REQUIRED
+  VERIFIED
 }
 
 enum EmailTokenPurpose {
@@ -34,6 +43,10 @@ model User {
   name             String
   role             Role              @default(STUDENT)
   isActive         Boolean           @default(true)
+  matricule        String?
+  matriculeNormalized String?        @unique
+  matriculeReviewNote String?
+  studentVerificationStatus StudentVerificationStatus @default(NOT_SUBMITTED)
   tokenVersion     Int               @default(0)
   passwordResetRequestedAt DateTime?
   emailVerifiedAt  DateTime?         @default(now())
@@ -41,6 +54,22 @@ model User {
   orders           Order[]
   pushSubscriptions PushSubscription[]
   emailVerificationToken EmailVerificationToken?
+  adminActions             AdminAuditLog[] @relation("AdminActor")
+  adminActionsOnUser        AdminAuditLog[] @relation("AdminTarget")
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  actorId     String
+  targetUserId String?
+  action      String
+  summary     String
+  createdAt   DateTime @default(now())
+  actor       User     @relation("AdminActor", fields: [actorId], references: [id], onDelete: Restrict)
+  targetUser  User?    @relation("AdminTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetUserId, createdAt])
 }
 
 model EmailVerificationToken {
@@ -90,6 +119,7 @@ model Order {
   sale        Sale?
 
   @@index([status, createdAt])
+  @@index([status, paidAt])
   @@index([expiresAt])
 }
 

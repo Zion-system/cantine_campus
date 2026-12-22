@@ -56,6 +56,9 @@ export function salesPeriodRange(period, from, to, now = new Date()) {
   } else if (period === 'month') {
     start = `${today.slice(0, 7)}-01`;
     end = today;
+  } else if (period === 'last30') {
+    start = shiftDateKey(today, -29);
+    end = today;
   } else if (period === 'custom') {
     start = from;
     end = to;
