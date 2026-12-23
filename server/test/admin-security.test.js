@@ -57,6 +57,20 @@ test('professor and Google identity additions are additive', async () => {
   assert.match(migration, /CREATE UNIQUE INDEX "User_googleSub_key"/);
 });
 
+test('ESGAE batch import is admin-only, additive, and exposes mismatch flags', async () => {
+  const routes = await read('../src/routes/admin-routes.js');
+  const schema = await read('../prisma/schema.prisma');
+  const migration = await read('../prisma/migrations/20261223110000_esgae_batch_review/migration.sql');
+  const controller = await read('../src/controllers/admin-controller.js');
+  assert.match(routes, /students\/verification\/export/);
+  assert.match(routes, /students\/verification\/import/);
+  assert.match(schema, /matriculeNameMismatch Boolean/);
+  assert.match(schema, /matriculeYearMismatch Boolean/);
+  assert.match(migration, /ADD COLUMN "matriculeAcademicYear" TEXT/);
+  assert.match(controller, /target\.matriculeNormalized !== normalized/);
+  assert.match(controller, /MATRICULE_BATCH_IMPORTED/);
+});
+
 test('admin never receives an endpoint to grant or change the ADMIN role', async () => {
   const routes = await read('../src/routes/admin-routes.js');
   const controller = await read('../src/controllers/admin-controller.js');

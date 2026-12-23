@@ -6,6 +6,9 @@ const safeUser = user => ({
   isActive: user.isActive, matricule: user.matricule,
   studentVerificationStatus: user.studentVerificationStatus,
   matriculeReviewNote: user.matriculeReviewNote,
+  matriculeNameMismatch: user.matriculeNameMismatch,
+  matriculeYearMismatch: user.matriculeYearMismatch,
+  matriculeAcademicYear: user.matriculeAcademicYear,
   createdAt: user.createdAt, lastOrderAt: user.orders?.[0]?.paidAt ?? null
 });
 
@@ -64,21 +67,95 @@ export function createAdminController(db, { bcrypt, randomToken, hashToken, send
         const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
         const role = ['STUDENT', 'PROFESSOR', 'STAFF', 'MANAGER', 'ADMIN'].includes(req.query.role) ? req.query.role : undefined;
         const status = ['PENDING', 'RESUBMITTED', 'CORRECTION_REQUIRED', 'VERIFIED', 'DISABLED'].includes(req.query.status) ? req.query.status : undefined;
+        const searchConditions = [];
+        if (req.query.mismatch === 'true') searchConditions.push({ OR: [{ matriculeNameMismatch: true }, { matriculeYearMismatch: true }] });
+        if (search) searchConditions.push({ OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { email: { contains: search, mode: 'insensitive' } },
+          { matricule: { contains: search, mode: 'insensitive' } }
+        ] });
         const where = {
           ...(role ? { role } : {}),
           ...(status === 'DISABLED' ? { isActive: false } : status ? { role: role || 'STUDENT', studentVerificationStatus: status } : {}),
-          ...(search ? { OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { email: { contains: search, mode: 'insensitive' } },
-            { matricule: { contains: search, mode: 'insensitive' } }
-          ] } : {})
+          ...(searchConditions.length ? { AND: searchConditions } : {})
         };
         const [total, users] = await Promise.all([
           db.user.count({ where }),
-          db.user.findMany({ where, select: { id: true, name: true, email: true, role: true, isActive: true, matricule: true, studentVerificationStatus: true, createdAt: true, orders: { where: { status: 'PAID', sale: { isNot: null } }, select: { paidAt: true }, orderBy: { paidAt: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize })
+          db.user.findMany({ where, select: { id: true, name: true, email: true, role: true, isActive: true, matricule: true, studentVerificationStatus: true, matriculeReviewNote: true, matriculeNameMismatch: true, matriculeYearMismatch: true, matriculeAcademicYear: true, createdAt: true, orders: { where: { status: 'PAID', sale: { isNot: null } }, select: { paidAt: true }, orderBy: { paidAt: 'desc' }, take: 1 } }, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize })
         ]);
         res.json({ page, pageSize, total, users: users.map(safeUser) });
       } catch (error) { next(error); }
+    },
+
+    async exportMatriculeQueue(req, res, next) {
+      try {
+        const students = await db.user.findMany({
+          where: { role: 'STUDENT', isActive: true, studentVerificationStatus: { in: ['PENDING', 'RESUBMITTED'] }, matriculeNormalized: { not: null } },
+          select: { id: true, name: true, matricule: true, studentVerificationStatus: true },
+          orderBy: { createdAt: 'asc' }
+        });
+        res.json({ rows: students.map(user => ({ user_id: user.id, name: user.name, matricule: user.matricule, current_status: user.studentVerificationStatus, expected_year: '' })) });
+      } catch (error) { next(error); }
+    },
+
+    async importMatriculeResults(req, res, next) {
+      const rows = req.body?.rows;
+      if (!Array.isArray(rows) || rows.length > 500) return res.status(400).json({ error: 'Le fichier doit contenir au maximum 500 lignes.' });
+      const seen = new Set();
+      const updated = [];
+      const skipped = [];
+      const errors = [];
+      const toFlag = value => value === true || value === 'true' || value === '1';
+      for (const [index, row] of rows.entries()) {
+        const id = typeof row?.user_id === 'string' ? row.user_id.trim() : '';
+        const rawMatricule = typeof row?.matricule === 'string' ? row.matricule.trim() : '';
+        const decision = typeof row?.new_status === 'string' ? row.new_status.trim().toUpperCase() : '';
+        if (!decision) { skipped.push({ row: index + 1, reason: 'Aucun changement demandé.' }); continue; }
+        if (!['VERIFIED', 'CORRECTION_REQUIRED'].includes(decision)) { errors.push({ row: index + 1, reason: 'Statut de sortie non autorisé.' }); continue; }
+        if (!id || !rawMatricule || rawMatricule.length > 40) { errors.push({ row: index + 1, reason: 'Identifiant ou matricule manquant/invalide.' }); continue; }
+        if (seen.has(id)) { errors.push({ row: index + 1, reason: 'Identifiant dupliqué dans le fichier.' }); continue; }
+        seen.add(id);
+        const normalized = rawMatricule.trim().toUpperCase();
+        const rawYear = typeof row.academic_year === 'string' ? row.academic_year.trim().slice(0, 32) : '';
+        const mismatchName = toFlag(row.name_mismatch);
+        const mismatchYear = toFlag(row.year_mismatch);
+        try {
+          const result = await db.$transaction(async tx => {
+            const target = await tx.user.findUnique({ where: { id }, select: { id: true, role: true, matriculeNormalized: true, studentVerificationStatus: true } });
+            if (!target || target.role !== 'STUDENT') return { skipped: true, reason: 'Compte étudiant introuvable.' };
+            if (!target.matriculeNormalized || target.matriculeNormalized !== normalized) return { skipped: true, reason: 'Le matricule du compte a changé depuis l’export.' };
+            if (target.studentVerificationStatus === 'VERIFIED' && decision !== 'VERIFIED') return { skipped: true, reason: 'Le compte est déjà vérifié; une décision périmée ne peut pas le rétrograder.' };
+            const note = decision === 'CORRECTION_REQUIRED'
+              ? (typeof row.reason === 'string' && row.reason.trim() ? row.reason.trim().slice(0, 300) : 'Le matricule n’a pas été reconnu lors de la vérification ESGAE.')
+              : null;
+            const user = await tx.user.update({
+              where: { id },
+              data: {
+                studentVerificationStatus: decision,
+                matriculeReviewNote: note,
+                matriculeNameMismatch: mismatchName,
+                matriculeYearMismatch: mismatchYear,
+                matriculeAcademicYear: rawYear || null
+              },
+              select: { id: true, studentVerificationStatus: true, matriculeNameMismatch: true, matriculeYearMismatch: true, matriculeAcademicYear: true }
+            });
+            await tx.adminAuditLog.create({
+              data: {
+                actorId: req.auth.sub,
+                targetUserId: id,
+                action: 'MATRICULE_BATCH_IMPORTED',
+                summary: `Résultat ESGAE importé en lot (${decision}); signalement nom: ${mismatchName ? 'oui' : 'non'}, année: ${mismatchYear ? 'oui' : 'non'}.`
+              }
+            });
+            return { user };
+          });
+          if (result.skipped) skipped.push({ row: index + 1, user_id: id, reason: result.reason });
+          else updated.push(result.user);
+        } catch (error) {
+          errors.push({ row: index + 1, user_id: id, reason: error.message || 'Échec de mise à jour.' });
+        }
+      }
+      res.json({ updated, skipped, errors });
     },
 
     async verifyStudent(req, res, next) {

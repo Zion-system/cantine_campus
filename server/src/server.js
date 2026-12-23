@@ -260,7 +260,7 @@ app.patch('/api/student/matricule', auth, roles('STUDENT'), async (req, res) => 
       if (!current) throw new Error('ACCOUNT_NOT_FOUND');
       if (current.studentVerificationStatus === 'VERIFIED') throw new Error('MATRICULE_ALREADY_VERIFIED');
       const nextStatus = ['CORRECTION_REQUIRED', 'RESUBMITTED'].includes(current.studentVerificationStatus) ? 'RESUBMITTED' : 'PENDING';
-      return tx.user.update({ where: { id: req.auth.sub }, data: { matricule, matriculeNormalized, matriculeReviewNote: null, studentVerificationStatus: nextStatus }, select: { id: true, studentVerificationStatus: true } });
+      return tx.user.update({ where: { id: req.auth.sub }, data: { matricule, matriculeNormalized, matriculeReviewNote: null, matriculeNameMismatch: false, matriculeYearMismatch: false, matriculeAcademicYear: null, studentVerificationStatus: nextStatus }, select: { id: true, studentVerificationStatus: true } });
     });
     res.json(result);
   } catch (error) {

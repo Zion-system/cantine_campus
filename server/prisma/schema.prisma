@@ -48,6 +48,9 @@ model User {
   matricule        String?
   matriculeNormalized String?        @unique
   matriculeReviewNote String?
+  matriculeNameMismatch Boolean @default(false)
+  matriculeYearMismatch Boolean @default(false)
+  matriculeAcademicYear String?
   studentVerificationStatus StudentVerificationStatus @default(NOT_SUBMITTED)
   tokenVersion     Int               @default(0)
   passwordResetRequestedAt DateTime?
