@@ -1,4 +1,4 @@
-const invalidLinkMessage = 'Lien de confirmation invalide, expiré ou déjà utilisé.';
+const invalidLinkMessage = 'Code ou lien de confirmation invalide, expiré ou déjà utilisé.';
 
 export function createEmailVerificationHandler({
   db,
@@ -8,7 +8,7 @@ export function createEmailVerificationHandler({
 }) {
   return async function verifyEmail(req, res) {
     const token = req.body?.token;
-    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+    if (typeof token !== 'string' || !(/^[a-f0-9]{64}$/i.test(token) || /^\d{12}$/.test(token))) {
       return res.status(400).json({ error: invalidLinkMessage });
     }
 

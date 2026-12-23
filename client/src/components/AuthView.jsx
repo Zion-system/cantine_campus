@@ -12,6 +12,7 @@ export default function AuthView({
   setProfileType = () => {},
   googleClientId = '',
   onGoogleSignIn = () => {},
+  onSubmitEmailVerification = async () => {},
   email,
   setEmail,
   password,
@@ -52,6 +53,7 @@ export default function AuthView({
   const [showResetPass, setShowResetPass] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [localError, setLocalError] = useState("");
+  const [verificationCode, setVerificationCode] = useState('');
 
   useEffect(() => {
     setLocalError("");
@@ -450,7 +452,7 @@ export default function AuthView({
                 {showResend && (
                   <>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      Pour demander un nouveau lien, saisis ton adresse e-mail
+                      Pour demander un nouveau code, saisis ton adresse e-mail
                       et ton mot de passe ci-dessus.
                     </p>
                     <button
@@ -461,7 +463,7 @@ export default function AuthView({
                     >
                       {resendBusy
                         ? "Envoi en cours…"
-                        : "Demander un nouveau lien"}
+                        : "Demander un nouveau code"}
                     </button>
                   </>
                 )}
@@ -619,11 +621,39 @@ export default function AuthView({
                   Vérifie ton adresse e-mail
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Un message de confirmation a été envoyé à{" "}
-                  <strong className="text-on-surface">{email}</strong>. Ouvre le
-                  lien reçu (pense aussi aux courriers indésirables) pour
-                  activer ton compte {profileType === 'PROFESSOR' ? 'professeur' : 'étudiant'} avant de te connecter.
+                  Un code de confirmation à 12 chiffres a été envoyé à{" "}
+                  <strong className="text-on-surface">{email}</strong>. Garde cette page ouverte, consulte ton e-mail, puis saisis le code ici. Tu n’auras pas besoin d’ouvrir un nouvel onglet.
                 </p>
+                <form
+                  onSubmit={async event => {
+                    event.preventDefault();
+                    await onSubmitEmailVerification(verificationCode);
+                  }}
+                  className="flex flex-col gap-md"
+                >
+                  <label className="flex flex-col gap-xs">
+                    <span className="font-body text-label-md text-on-surface">Code de confirmation</span>
+                    <input
+                      value={verificationCode}
+                      onChange={event => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 12))}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{12}"
+                      minLength={12}
+                      maxLength={12}
+                      required
+                      aria-label="Code de confirmation à 12 chiffres"
+                      className="min-h-[48px] px-md rounded-md border border-outline-variant bg-surface text-on-surface font-mono text-title-md tracking-[0.25em]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={verificationCode.length !== 12 || verificationBusy}
+                    className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container disabled:opacity-50"
+                  >
+                    Confirmer mon adresse
+                  </button>
+                </form>
                 <button
                   type="button"
                   onClick={() => {
@@ -631,7 +661,7 @@ export default function AuthView({
                     setRegister(false);
                     clearFeedback();
                   }}
-                  className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg hover:bg-primary-container"
+                  className="w-full min-h-[48px] px-lg py-sm rounded-full border border-outline-variant text-on-surface font-body text-label-md hover:bg-surface-container-low"
                 >
                   Retour à la connexion
                 </button>

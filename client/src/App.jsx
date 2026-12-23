@@ -291,10 +291,10 @@ export default function App() {
         setShowResend(false);
       })
       .catch(err => {
-        const invalidLink = err.message?.includes('Lien de confirmation');
+        const invalidLink = err.message?.toLocaleLowerCase('fr').includes('confirmation invalide');
         setAuthError(
           invalidLink
-            ? 'Ce lien est invalide, expiré ou déjà utilisé. Tu peux demander un nouveau lien ci-dessous ou te connecter normalement.'
+            ? 'Ce code ou lien est invalide, expiré ou déjà utilisé. Tu peux demander un nouveau code ou te connecter normalement.'
             : err.message || 'Impossible de confirmer cette adresse pour le moment.'
         );
         setAuthSuccess('');
@@ -421,7 +421,7 @@ export default function App() {
         : m.includes('déjà ce courriel')
         ? 'Cette adresse e-mail est déjà associée à un compte. Connecte-toi ou utilise une autre adresse.'
         : m.includes('non confirmée')
-        ? 'Confirme d’abord ton adresse avec le lien reçu par e-mail.'
+        ? 'Confirme d’abord ton adresse avec le code reçu par e-mail.'
         : m.includes('8 caractères')
         ? 'Choisis un mot de passe d’au moins 8 caractères.'
         : m.includes('Failed to fetch') || m.includes('fetch')
@@ -431,6 +431,35 @@ export default function App() {
       if (m.includes('non confirmée')) setShowResend(true);
     } finally {
       setAuthBusy(false);
+    }
+  }
+
+  async function submitEmailVerificationCode(code) {
+    setVerificationBusy(true);
+    setAuthError('');
+    setAuthSuccess('');
+    try {
+      const result = await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: { token: code.trim() }
+      });
+      if (result?.token && ['STUDENT', 'PROFESSOR'].includes(result?.user?.role)) {
+        const next = enterAuthenticatedSession(result);
+        setPendingVerification(false);
+        setShowResend(false);
+        say(`Bienvenue, ${next.user.name || next.user.email}.`);
+      } else {
+        setAuthSuccess(result.message || 'Adresse e-mail confirmée. Tu peux maintenant te connecter.');
+        setPendingVerification(false);
+        setRegister(false);
+      }
+    } catch (error) {
+      const message = error.message || '';
+      setAuthError(message.includes('confirmation invalide')
+        ? 'Code invalide, expiré ou déjà utilisé. Vérifie les 12 chiffres et réessaie.'
+        : message || 'Impossible de confirmer cette adresse pour le moment.');
+    } finally {
+      setVerificationBusy(false);
     }
   }
 
@@ -527,7 +556,7 @@ export default function App() {
       });
       setAuthSuccess(
         result.message ||
-          'Si le compte est admissible, un nouveau lien a été envoyé.'
+          'Si le compte est admissible, un nouveau code a été envoyé.'
       );
       setShowResend(false);
     } catch (err) {
@@ -914,6 +943,7 @@ export default function App() {
           setProfileType={setProfileType}
           googleClientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}
           onGoogleSignIn={authenticateWithGoogle}
+          onSubmitEmailVerification={submitEmailVerificationCode}
           email={email}
           setEmail={setEmail}
           password={password}

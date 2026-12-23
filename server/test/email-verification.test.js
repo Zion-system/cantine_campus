@@ -12,13 +12,14 @@ function createHarness({
   expiresAt = new Date(Date.now() + 60_000),
   role = 'STUDENT',
   isActive = true,
-  emailVerifiedAt = null
+  emailVerifiedAt = null,
+  token = verificationToken
 } = {}) {
   const state = {
     entry: {
       id: 'verification-1',
       userId: 'student-1',
-      tokenHash: verificationToken,
+      tokenHash: token,
       purpose,
       expiresAt
     },
@@ -153,6 +154,20 @@ test('email confirmation signs in the student and restores the pending cart', as
   assert.equal(auth.user.role, 'STUDENT');
   assert.equal(postLoginTab(auth.user.role, true), 'Panier');
   assert.deepEqual(readCart(cartStorage), cart);
+});
+
+test('12-digit email verification code confirms the account without opening a link', async () => {
+  const code = '001234567890';
+  const { handler, state, getIssuedSessions } = createHarness({ token: code });
+  const res = createResponse();
+
+  await handler({ body: { token: code } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.token, 'session-for-student-1');
+  assert.equal(state.user.emailVerifiedAt instanceof Date, true);
+  assert.equal(state.entry, null);
+  assert.equal(getIssuedSessions(), 1);
 });
 
 test('email confirmation signs in a professor without requiring a matricule', async () => {
