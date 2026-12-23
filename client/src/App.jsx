@@ -27,6 +27,13 @@ import {
 } from './lib/public-menu-cache.js';
 import './style.css';
 
+const readEmailVerificationToken = () => {
+  if (typeof window === 'undefined') return '';
+  const search = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return search.get('verify') || hash.get('verify') || '';
+};
+
 export default function App() {
   const [auth, setAuth] = useState(() => {
     try {
@@ -39,18 +46,14 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
-    return params.has('verify') || params.has('reset');
+    return Boolean(readEmailVerificationToken()) || params.has('reset');
   });
   const [verificationPrompt, setVerificationPrompt] = useState(() =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('verify') &&
+    typeof window !== 'undefined' && Boolean(readEmailVerificationToken()) &&
     !new URLSearchParams(window.location.search).has('reset')
   );
-  const [verificationBusy, setVerificationBusy] = useState(() =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('verify') &&
-    !new URLSearchParams(window.location.search).has('reset')
-  );
+  const [verificationBusy, setVerificationBusy] = useState(false);
+  const [verificationLinkToken, setVerificationLinkToken] = useState('');
   const [checkoutPending, setCheckoutPending] = useState(() => {
     try {
       return window.localStorage.getItem('chez-mr-raoul-checkout-pending') === 'true';
@@ -253,9 +256,10 @@ export default function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const verificationToken = params.get('verify');
+    const verificationToken = readEmailVerificationToken();
     const passwordToken = params.get('reset');
     if (verificationToken || passwordToken) {
+      // Remove bearer secrets from the visible URL/history as soon as read.
       window.history.replaceState({}, '', window.location.pathname);
     }
     if (passwordToken) {
@@ -267,43 +271,14 @@ export default function App() {
       return;
     }
     if (!verificationToken) return;
-    setVerificationBusy(true);
-    apiRequest('/auth/verify-email', {
-      method: 'POST',
-      body: { token: verificationToken }
-    })
-      .then(result => {
-        if (result?.token && ['STUDENT', 'PROFESSOR'].includes(result?.user?.role)) {
-          const next = enterAuthenticatedSession(result);
-          setAuthError('');
-          setAuthSuccess('');
-          setShowResend(false);
-          say(`Bienvenue, ${next.user.name || next.user.email}.`);
-          return;
-        }
-        setAuthSuccess(
-          result.message ||
-            'Adresse e-mail confirmée. Tu peux maintenant te connecter.'
-        );
-        setAuthError('');
-        setRegister(false);
-        setPendingVerification(false);
-        setShowResend(false);
-      })
-      .catch(err => {
-        const invalidLink = err.message?.toLocaleLowerCase('fr').includes('confirmation invalide');
-        setAuthError(
-          invalidLink
-            ? 'Ce code ou lien est invalide, expiré ou déjà utilisé. Tu peux demander un nouveau code ou te connecter normalement.'
-            : err.message || 'Impossible de confirmer cette adresse pour le moment.'
-        );
-        setAuthSuccess('');
-        setShowResend(Boolean(invalidLink));
-        setRegister(false);
-        setPendingVerification(false);
-        setForgotMode(false);
-      })
-      .finally(() => setVerificationBusy(false));
+    // A GET may come from an email security scanner: keep it read-only and
+    // consume the one-time token only after the user explicitly confirms.
+    setVerificationLinkToken(verificationToken);
+    setPendingVerification(true);
+    setRegister(false);
+    setShowAuth(true);
+    setAuthError('');
+    setAuthSuccess('');
   }, []);
 
   useEffect(() => {
@@ -446,11 +421,15 @@ export default function App() {
       if (result?.token && ['STUDENT', 'PROFESSOR'].includes(result?.user?.role)) {
         const next = enterAuthenticatedSession(result);
         setPendingVerification(false);
+        setVerificationLinkToken('');
+        setVerificationPrompt(false);
         setShowResend(false);
         say(`Bienvenue, ${next.user.name || next.user.email}.`);
       } else {
         setAuthSuccess(result.message || 'Adresse e-mail confirmée. Tu peux maintenant te connecter.');
         setPendingVerification(false);
+        setVerificationLinkToken('');
+        setVerificationPrompt(false);
         setRegister(false);
       }
     } catch (error) {
@@ -944,6 +923,8 @@ export default function App() {
           googleClientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}
           onGoogleSignIn={authenticateWithGoogle}
           onSubmitEmailVerification={submitEmailVerificationCode}
+          verificationLinkToken={verificationLinkToken}
+          onConfirmEmailLink={() => submitEmailVerificationCode(verificationLinkToken)}
           email={email}
           setEmail={setEmail}
           password={password}

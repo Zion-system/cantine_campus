@@ -13,6 +13,8 @@ export default function AuthView({
   googleClientId = '',
   onGoogleSignIn = () => {},
   onSubmitEmailVerification = async () => {},
+  verificationLinkToken = '',
+  onConfirmEmailLink = async () => {},
   email,
   setEmail,
   password,
@@ -452,7 +454,7 @@ export default function AuthView({
                 {showResend && (
                   <>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      Pour demander un nouveau code, saisis ton adresse e-mail
+                      Pour recevoir un nouveau lien, saisis ton adresse e-mail
                       et ton mot de passe ci-dessus.
                     </p>
                     <button
@@ -463,7 +465,7 @@ export default function AuthView({
                     >
                       {resendBusy
                         ? "Envoi en cours…"
-                        : "Demander un nouveau code"}
+                        : "Renvoyer le lien de confirmation"}
                     </button>
                   </>
                 )}
@@ -621,10 +623,14 @@ export default function AuthView({
                   Vérifie ton adresse e-mail
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant">
-                  Un code de confirmation à 12 chiffres a été envoyé à{" "}
-                  <strong className="text-on-surface">{email}</strong>. Garde cette page ouverte, consulte ton e-mail, puis saisis le code ici. Tu n’auras pas besoin d’ouvrir un nouvel onglet.
+                  {verificationLinkToken ? <>Tu es au bon endroit pour confirmer l’adresse e-mail du compte. Clique ci-dessous pour terminer. Le lien ne sera utilisé qu’après cette action.</> : <>Un lien de confirmation a été envoyé à <strong className="text-on-surface">{email}</strong>. Ouvre le courriel et clique sur « Confirmer mon adresse e-mail ». Si tu as déjà reçu un ancien code à 12 chiffres, tu peux aussi le saisir ci-dessous.</>}
                 </p>
-                <form
+                {verificationLinkToken ? (
+                  <button type="button" onClick={onConfirmEmailLink} disabled={verificationBusy}
+                    className="w-full min-h-[48px] px-lg py-sm rounded-full bg-primary text-on-primary font-body text-label-lg disabled:opacity-50">
+                    {verificationBusy ? 'Confirmation en cours…' : 'Confirmer mon adresse e-mail'}
+                  </button>
+                ) : <form
                   onSubmit={async event => {
                     event.preventDefault();
                     await onSubmitEmailVerification(verificationCode);
@@ -653,7 +659,7 @@ export default function AuthView({
                   >
                     Confirmer mon adresse
                   </button>
-                </form>
+                </form>}
                 <button
                   type="button"
                   onClick={() => {

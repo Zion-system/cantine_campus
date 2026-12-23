@@ -95,19 +95,22 @@ const cleanUser = ({ id, name, email, role, matricule, studentVerificationStatus
 const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
 const resendLimiter = rateLimit({ windowMs: 60 * 60_000, limit: 3, standardHeaders: true, legacyHeaders: false });
 const hashVerificationToken = token => createHash('sha256').update(token).digest('hex');
-const newEmailVerificationCode = () => String(randomInt(0, 1_000_000_000_000)).padStart(12, '0');
+const newEmailVerificationToken = () => randomBytes(32).toString('hex');
 const MIN_PASSWORD_LENGTH = 8;
 const weakPasswords = new Set(['12345678','123456789','1234567890','password','password1','qwerty123','abcdefgh','iloveyou','letmein123','cantinecampus']);
 const validPassword = password => typeof password === 'string' && [...password].length >= MIN_PASSWORD_LENGTH && Buffer.byteLength(password, 'utf8') <= 72 && !weakPasswords.has(password.toLowerCase());
 const passwordResetLimiter = rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true, legacyHeaders: false });
-async function sendVerificationEmail(email, name, code) {
+async function sendVerificationEmail(email, name, token) {
   const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME = 'Chez Mr Raoul' } = process.env;
   if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL) throw new Error('EMAIL_NOT_CONFIGURED');
   const safeName = name.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const appUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, '');
+  if (!appUrl || !/^https:\/\//i.test(appUrl)) throw new Error('EMAIL_NOT_CONFIGURED');
+  const link = `${appUrl}/#verify=${encodeURIComponent(token)}`;
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Code de confirmation - Chez Mr Raoul', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour confirmer ton adresse e-mail, retourne dans Chez Mr Raoul et saisis ce code :</p><p style="font-size:28px;font-weight:700;letter-spacing:5px;color:#0f766e">${code}</p><p>Le code expire dans 24 heures et ne peut être utilisé qu’une fois. Ne le partage avec personne. Si tu n’as pas demandé de compte, ignore ce message.</p>` })
+    body: JSON.stringify({ sender: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME }, to: [{ email, name }], subject: 'Confirme ton adresse e-mail - Chez Mr Raoul', htmlContent: `<p>Bonjour ${safeName},</p><p>Pour terminer la création de ton compte, confirme ton adresse e-mail :</p><p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#004d53;color:#fff;text-decoration:none;border-radius:8px">Confirmer mon adresse e-mail</a></p><p>Ce lien est personnel, à usage unique et expire dans 24 heures. Si tu n’as pas demandé de compte, ignore ce message.</p>` })
   });
   if (!response.ok) throw new Error('BREVO_SEND_FAILED');
 }
@@ -172,10 +175,10 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
   let user;
   try {
     user = await db.user.create({ data: { name: name.trim(), email: normalizedEmail, passwordHash: await bcrypt.hash(password, 12), role: profileType, ...(profileType === 'PROFESSOR' ? { studentVerificationStatus: 'VERIFIED' } : {}), emailVerifiedAt: null } });
-    const code = newEmailVerificationCode();
+    const code = newEmailVerificationToken();
     await db.emailVerificationToken.create({ data: { userId: user.id, tokenHash: hashVerificationToken(code), expiresAt: new Date(Date.now() + 24 * 60 * 60_000) } });
     await sendVerificationEmail(user.email, user.name, code);
-    return res.status(201).json({ message: 'Compte créé. Saisis dans cette page le code de confirmation envoyé par e-mail.' });
+    return res.status(201).json({ message: 'Compte créé. Clique sur le lien de confirmation envoyé par e-mail pour activer ton compte.' });
   } catch (e) {
     if (user) await db.user.delete({ where: { id: user.id } }).catch(() => {});
     if (e.code === 'P2002') return fail(res, 409, 'Un compte utilise déjà ce courriel.');
@@ -186,10 +189,10 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 app.post('/api/auth/resend-verification', resendLimiter, async (req, res) => {
   const { email, password } = req.body || {};
   if (!validText(email, 254) || typeof password !== 'string' || !password) return fail(res, 400, 'Adresse e-mail et mot de passe requis.');
-  const generic = { message: 'Si le compte existe, que le mot de passe est correct et que l’adresse n’est pas encore confirmée, un nouveau code a été envoyé. Vérifie aussi les courriers indésirables.' };
+  const generic = { message: 'Si le compte existe, que le mot de passe est correct et que l’adresse n’est pas encore confirmée, un nouveau lien a été envoyé. Vérifie aussi les courriers indésirables.' };
   const user = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (!user || !user.isActive || user.emailVerifiedAt || !(await bcrypt.compare(password, user.passwordHash))) return res.json(generic);
-  const code = newEmailVerificationCode();
+  const code = newEmailVerificationToken();
   await db.emailVerificationToken.upsert({
     where: { userId: user.id },
     create: { userId: user.id, tokenHash: hashVerificationToken(code), purpose: 'VERIFY_EMAIL', expiresAt: new Date(Date.now() + 24 * 60 * 60_000) },
