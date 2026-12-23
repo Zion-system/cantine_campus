@@ -16,6 +16,7 @@ export default defineConfig({
         theme_color: '#003B28',
         background_color: '#FBF9F5',
         display: 'standalone',
+        launch_handler: { client_mode: 'navigate-existing' },
         start_url: '/',
         icons: [
           { src: '/pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
